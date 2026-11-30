@@ -7,7 +7,7 @@ const item: Item = { id: '1', category: 'Верх', color: 'белый', season:
 
 describe('Telegram outfit widget', () => {
   it('builds compact state without putting item text into HTML', () => {
-    expect(outfitWidgetState('session', [item])).toMatchObject({ status: 'ready', items: [{ category: 'Верх', name: '👕 <Белая майка>' }] })
+    expect(outfitWidgetState('session', [{ ...item, photo_url: '/demo-items/top.webp' }], 'ready', 'https://example.com')).toMatchObject({ status: 'ready', items: [{ category: 'Верх', name: '👕 <Белая майка>', photo: 'https://example.com/demo-items/top.webp' }] })
     expect(outfitWidgetHtml()).not.toContain('<Белая майка>')
   })
 

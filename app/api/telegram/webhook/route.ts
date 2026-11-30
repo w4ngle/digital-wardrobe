@@ -7,6 +7,7 @@ import { outfitWidgetState, parseOutfitWidgetAction } from '@/lib/telegram-widge
 import { appUrl, morningOutfitMessage, recommendUrl } from '@/lib/bot-messages'
 import { outfitCardToken } from '@/lib/outfit-card-token'
 import { moscowDayStart } from '@/lib/date'
+import { signItemPhotos } from '@/lib/server-photos'
 
 type TelegramUpdate = {
   message?: {
@@ -128,7 +129,8 @@ async function handleOutfitAction(token: string, actionData: string, context: {
     } else notice = 'Другого подходящего образа пока нет'
   } else notice = status === 'worn' ? 'Образ уже отмечен' : 'Оценка уже сохранена'
 
-  const state = outfitWidgetState(session.id, items, status)
+  const widgetItems = await signItemPhotos(items)
+  const state = outfitWidgetState(session.id, widgetItems, status, appUrl)
   if (context.widget) {
     const target = context.inlineMessageId ? { inline_message_id: context.inlineMessageId } : { chat_id: context.chatId, message_id: context.messageId }
     await telegram(token, 'editMessageWidgetData', { ...target, chat_data: JSON.stringify(state) })

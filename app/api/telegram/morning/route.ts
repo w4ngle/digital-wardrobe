@@ -6,6 +6,7 @@ import { isCronRequest } from '@/lib/cron-auth'
 import { outfitWidgetHtml, outfitWidgetState } from '@/lib/telegram-widget'
 import { outfitCardToken } from '@/lib/outfit-card-token'
 import { moscowDate } from '@/lib/date'
+import { signItemPhotos } from '@/lib/server-photos'
 
 export async function GET(request: Request) {
   if (!isCronRequest(request)) return new Response('Unauthorized', { status: 401 })
@@ -59,6 +60,7 @@ export async function GET(request: Request) {
     item_ids: outfit.items.map((item) => item.id), request: requestData,
   }).select('id').single()
   if (sessionError) return new Response(sessionError.message, { status: 500 })
+  const widgetItems = await signItemPhotos(outfit.items)
 
   const response = await fetch(`https://api.telegram.org/bot${token}/sendWidget`, {
     method: 'POST',
@@ -66,7 +68,7 @@ export async function GET(request: Request) {
     body: JSON.stringify({
       chat_id: chatId,
       html: outfitWidgetHtml(),
-      chat_data: JSON.stringify(outfitWidgetState(session.id, outfit.items)),
+      chat_data: JSON.stringify(outfitWidgetState(session.id, widgetItems, 'ready', appUrl)),
       caption: morningOutfitMessage(outfit.items),
       allow_queries: true,
       reply_markup: { inline_keyboard: [[{ text: 'Открыть приложение', web_app: { url: recommendUrl } }]] },
