@@ -259,8 +259,17 @@ export function pickDailyOutfit(candidates: OutfitRecommendation[], recentItemId
   const previousKey = recentItemIds[0] ? [...recentItemIds[0]].sort().join(':') : null
   const changed = candidates.filter((candidate) => outfitKey(candidate.items) !== previousKey)
   const pool = fresh.length > 0 ? fresh : changed.length > 0 ? changed : candidates
+  const recent = recentItemIds.slice(0, 3).map((ids) => new Set(ids))
+  const similarity = (candidate: OutfitRecommendation) => {
+    const base = candidate.items.filter((item) => ['Верх', 'Низ', 'Платье', 'Комплект', 'Купальник'].includes(item.category))
+    if (!base.length || !recent.length) return 0
+    return Math.max(...recent.map((ids) => base.filter((item) => ids.has(item.id)).length / base.length))
+  }
+  pool.sort((a, b) => similarity(a) - similarity(b) || b.score - a.score)
   const day = Math.floor(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / 86400000)
-  return pool[Math.abs(day) % pool.length]
+  const bestSimilarity = similarity(pool[0])
+  const mostDifferent = pool.filter((candidate) => similarity(candidate) === bestSimilarity)
+  return mostDifferent[Math.abs(day) % mostDifferent.length]
 }
 
 export function replaceOutfitItem(items: Item[], result: OutfitRecommendation, itemId: string, request: OutfitRequest, preferences: OutfitPreferences = {}) {

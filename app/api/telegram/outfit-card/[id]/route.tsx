@@ -5,6 +5,7 @@ import { Item } from '@/lib/supabase'
 import { isValidOutfitCardToken } from '@/lib/outfit-card-token'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import sharp from 'sharp'
 
 export const runtime = 'nodejs'
 
@@ -14,15 +15,18 @@ async function embeddedPhoto(url: string | null, requestUrl: string) {
     if (url.startsWith('/demo-items/')) {
       const filename = new URL(url, requestUrl).pathname.split('/').pop()
       if (!filename || !/^[a-z0-9-]+\.webp$/i.test(filename)) return null
-      const bytes = await readFile(join(process.cwd(), 'public', 'demo-items', filename))
-      return `data:image/webp;base64,${bytes.toString('base64')}`
+      const source = await readFile(join(process.cwd(), 'public', 'demo-items', filename))
+      const bytes = await sharp(source).resize(520, 520, { fit: 'contain', background: '#fffdfa' }).png().toBuffer()
+      return `data:image/png;base64,${bytes.toString('base64')}`
     }
     const response = await fetch(url, { signal: AbortSignal.timeout(5000) })
     if (!response.ok) return null
     const type = response.headers.get('content-type') || 'image/jpeg'
     if (!type.startsWith('image/')) return null
-    const bytes = Buffer.from(await response.arrayBuffer())
-    return bytes.length <= 2 * 1024 * 1024 ? `data:${type};base64,${bytes.toString('base64')}` : null
+    const source = Buffer.from(await response.arrayBuffer())
+    if (source.length > 8 * 1024 * 1024) return null
+    const bytes = await sharp(source).resize(520, 520, { fit: 'contain', background: '#fffdfa' }).png().toBuffer()
+    return `data:image/png;base64,${bytes.toString('base64')}`
   } catch {
     return null
   }

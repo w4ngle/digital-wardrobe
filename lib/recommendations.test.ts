@@ -244,4 +244,14 @@ describe('recommendOutfits', () => {
 
     expect(result.items.map((candidate) => candidate.id)).toContain('top-6')
   })
+
+  it('prefers a different base from recent daily outfits', () => {
+    const candidates = [
+      { items: [item('top-old', 'Верх', 'белый'), item('bottom-old', 'Низ', 'черный')], score: 10, reason: '' },
+      { items: [item('top-new', 'Верх', 'синий'), item('bottom-new', 'Низ', 'серый')], score: 8, reason: '' },
+    ]
+    const result = pickDailyOutfit(candidates, [['top-old', 'bottom-old']], new Date('2026-11-30T08:00:00Z'))
+
+    expect(result?.items.map((candidate) => candidate.id)).toEqual(['top-new', 'bottom-new'])
+  })
 })
