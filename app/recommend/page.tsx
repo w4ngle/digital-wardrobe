@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createOutfit, getItems, getOutfits, updateItem } from '@/lib/api'
 import { Item, OutfitWithItems } from '@/lib/supabase'
-import { OCCASIONS, OCCASION_DESCRIPTIONS, WEATHER, WEATHER_DESCRIPTIONS, Occasion, OutfitRecommendation, Weather, recommendOutfits, replaceOutfitItem } from '@/lib/recommendations'
+import { OCCASIONS, OCCASION_DESCRIPTIONS, WEATHER, WEATHER_DESCRIPTIONS, Occasion, OutfitRecommendation, Weather, recommendOutfits, replaceOutfitItem, learnFeatureWeights } from '@/lib/recommendations'
 import FastImage from '@/components/FastImage'
 import { STYLES } from '@/lib/taxonomy'
 import { ArrowsClockwise, Lock, LockOpen, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
@@ -51,11 +51,12 @@ export default function RecommendPage() {
     }).catch(() => alert('Не удалось загрузить гардероб')).finally(() => setLoading(false))
   }, [])
 
-  const preferences = ratedOutfits.reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][] }>((learned, outfit) => {
+  const preferences = ratedOutfits.reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights: Record<string, number> }>((learned, outfit) => {
     if (outfit.rating === 1) outfit.items.forEach((item) => { learned.itemScores[item.id] = (learned.itemScores[item.id] || 0) + 2 })
     if (outfit.rating === -1) learned.rejectedCombos.push(outfit.items.map((item) => item.id))
+    if (outfit.rating) learned.featureWeights = learnFeatureWeights(learned.featureWeights, outfit.rating, outfit.feedback_reasons || [])
     return learned
-  }, { itemScores: {}, rejectedCombos: [] })
+  }, { itemScores: {}, rejectedCombos: [], featureWeights: {} })
 
   async function handleAiRecommend() {
     setAiLoading(true)

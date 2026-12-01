@@ -1,5 +1,5 @@
 import { appUrl, morningOutfitMessage, recommendUrl } from '@/lib/bot-messages'
-import { pickDailyOutfit, recommendOutfits, Weather } from '@/lib/recommendations'
+import { pickDailyOutfit, recommendOutfits, Weather, learnFeatureWeights } from '@/lib/recommendations'
 import { uniqueDemoItems } from '@/lib/demo-items'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { isCronRequest } from '@/lib/cron-auth'
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   await admin.from('telegram_widget_sessions').delete().lt('created_at', retentionDate.toISOString())
   const [{ data: items, error }, { data: rated }, { data: recentSessions }, { data: trips }] = await Promise.all([
     admin.from('items').select('*'),
-    admin.from('outfits').select('rating, outfit_items(item_id)').not('rating', 'is', null).order('created_at', { ascending: false }).limit(200),
+    admin.from('outfits').select('rating, feedback_reasons, outfit_items(item_id)').not('rating', 'is', null).order('created_at', { ascending: false }).limit(200),
     admin.from('telegram_widget_sessions').select('item_ids').order('created_at', { ascending: false }).limit(7),
     admin.from('trips').select('details').order('created_at', { ascending: false }).limit(10),
   ])
@@ -43,12 +43,13 @@ export async function GET(request: Request) {
     weather = temperature >= 26 ? 'Жарко' : temperature >= 18 ? 'Тепло' : temperature <= 5 ? 'Холодно' : 'Прохладно'
     rain = forecast.current.weather_code >= 51 || forecast.daily.precipitation_probability_max[0] >= 50
   } catch { /* use seasonal-neutral fallback */ }
-  const preferences = (rated || []).reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][] }>((value, saved) => {
+  const preferences = (rated || []).reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights: Record<string, number> }>((value, saved) => {
     const ids = saved.outfit_items.map((link: { item_id: string }) => link.item_id)
     if (saved.rating === 1) ids.forEach((id: string) => { value.itemScores[id] = (value.itemScores[id] || 0) + 2 })
     if (saved.rating === -1) value.rejectedCombos.push(ids)
+    if (saved.rating) value.featureWeights = learnFeatureWeights(value.featureWeights, saved.rating, saved.feedback_reasons || [])
     return value
-  }, { itemScores: {}, rejectedCombos: [] })
+  }, { itemScores: {}, rejectedCombos: [], featureWeights: {} })
   const candidates = recommendOutfits(uniqueDemoItems(items || []), { occasion: 'На каждый день', weather, style: 'Повседневный', rain }, 12, preferences)
   const outfit = pickDailyOutfit(candidates, (recentSessions || []).map((session) => session.item_ids || []))
   if (!outfit) return Response.json({ ok: true, skipped: 'not enough items' })

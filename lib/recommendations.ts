@@ -42,13 +42,51 @@ export type OutfitRecommendation = {
   score: number
 }
 
-export type OutfitPreferences = Record<string, number> | { itemScores: Record<string, number>, rejectedCombos: string[][] }
+export type FeatureWeights = {
+  weather: number
+  formality: number
+  style: number
+  comfort: number
+  confidence: number
+  variety: number
+  color: number
+}
+
+export type OutfitPreferences = Record<string, number> | {
+  itemScores: Record<string, number>
+  rejectedCombos: string[][]
+  featureWeights?: Partial<FeatureWeights>
+}
+
+export function learnFeatureWeights(weights: Partial<FeatureWeights> = {}, rating: -1 | 1, reasons: string[] = []) {
+  const next = { ...weights }
+  if (rating === -1) {
+    if (reasons.includes('Не по погоде')) next.weather = Math.min(3, (next.weather || 1.2) + 0.2)
+    if (reasons.includes('Не по случаю')) next.formality = Math.min(3, (next.formality || 1.1) + 0.2)
+    if (reasons.includes('Неудобно')) next.comfort = Math.min(3, (next.comfort || 0.8) + 0.2)
+    if (reasons.includes('Не нравится сочетание')) next.color = Math.min(3, (next.color || 1) + 0.2)
+  }
+  if (rating === 1 && reasons.length === 0) next.style = Math.min(3, (next.style || 1) + 0.05)
+  return next
+}
 
 function learnedPreferences(preferences: OutfitPreferences) {
   const structured = typeof preferences.itemScores === 'object'
-  return structured
-    ? preferences as { itemScores: Record<string, number>, rejectedCombos: string[][] }
+    ? preferences as { itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights?: Partial<FeatureWeights> }
     : { itemScores: preferences as Record<string, number>, rejectedCombos: [] }
+  return {
+    ...structured,
+    featureWeights: {
+      weather: 1.2,
+      formality: 1.1,
+      style: 1,
+      comfort: 0.8,
+      confidence: 0.5,
+      variety: 0.5,
+      color: 1,
+      ...structured.featureWeights,
+    } satisfies FeatureWeights,
+  }
 }
 
 const targetWarmth: Record<Weather, number> = { Жарко: 1, Тепло: 2, Прохладно: 3, Холодно: 5 }
@@ -112,16 +150,23 @@ function inferredFormality(item: Item) {
 }
 
 function itemScore(item: Item, request: OutfitRequest, preferences: OutfitPreferences = {}) {
+  const learned = learnedPreferences(preferences)
   const style = item.style === request.style ? 4 : item.style === 'Повседневный' ? 1 : 0
   const warmth = 3 - Math.abs(inferredWarmth(item) - targetWarmth[request.weather])
   const formality = 3 - Math.abs(inferredFormality(item) - targetFormality[request.occasion])
-  const scores = learnedPreferences(preferences).itemScores
+  const scores = learned.itemScores
   const comfort = (item.comfort || 3) - 3
   const confidence = (item.confidence || 3) - 3
   const activeComfort = request.transport === 'Пешком' || request.transport === 'Автобус' ? comfort * 2 : comfort
   const daysSinceWorn = item.last_worn_at ? (Date.now() - new Date(item.last_worn_at).getTime()) / 86400000 : 90
-  const rediscover = request.rediscover ? Math.min(4, daysSinceWorn / 30) : 0
-  return style + warmth + formality + activeComfort + confidence + rediscover + (scores[item.id] || 0)
+  const rediscover = request.rediscover ? Math.min(4, daysSinceWorn / 30) * learned.featureWeights.variety : 0
+  return style * learned.featureWeights.style
+    + warmth * learned.featureWeights.weather
+    + formality * learned.featureWeights.formality
+    + activeComfort * learned.featureWeights.comfort
+    + confidence * learned.featureWeights.confidence
+    + rediscover
+    + (scores[item.id] || 0)
 }
 
 function buildReason(request: OutfitRequest, hasOuterwear: boolean) {
@@ -215,9 +260,10 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
             const coldLayerPenalty = request.weather === 'Холодно' && !layer ? -5 : 0
             const rainPenalty = request.rain && !outfit.some((item) => item.rain_safe) ? -5 : 0
             const printPenalty = outfit.filter((item) => item.pattern && item.pattern !== 'Однотонная').length > 1 ? -3 : 0
+            const weights = learnedPreferences(preferences).featureWeights
             const candidate = {
               items: outfit,
-              score: itemTotal + colors + outfitBalance(outfit) + weatherAdjustment(outfit, request) + coldLayerPenalty + rainPenalty + printPenalty,
+              score: itemTotal + colors * weights.color + outfitBalance(outfit) + weatherAdjustment(outfit, request) * weights.weather + coldLayerPenalty + rainPenalty + printPenalty,
               reason: buildReason(request, Boolean(layer)),
             }
             const key = outfit.map((item) => item.id).sort().join(':')

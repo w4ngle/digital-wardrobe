@@ -1,7 +1,7 @@
 import { botReply, helpMessage, todayUrl, welcomeMessage } from '@/lib/bot-messages'
 import { allowedTelegramUserIds } from '@/lib/telegram-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
-import { OutfitRequest, recommendOutfits } from '@/lib/recommendations'
+import { OutfitRequest, recommendOutfits, learnFeatureWeights } from '@/lib/recommendations'
 import { Item } from '@/lib/supabase'
 import { outfitWidgetState, parseOutfitWidgetAction } from '@/lib/telegram-widget'
 import { appUrl, morningOutfitMessage, recommendUrl } from '@/lib/bot-messages'
@@ -110,14 +110,15 @@ async function handleOutfitAction(token: string, actionData: string, context: {
   } else if (parsed.action === 'next' && status === 'ready') {
     const [{ data: wardrobe }, { data: rated }] = await Promise.all([
       admin.from('items').select('*'),
-      admin.from('outfits').select('rating, outfit_items(item_id)').not('rating', 'is', null).order('created_at', { ascending: false }).limit(200),
+      admin.from('outfits').select('rating, feedback_reasons, outfit_items(item_id)').not('rating', 'is', null).order('created_at', { ascending: false }).limit(200),
     ])
-    const preferences = (rated || []).reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][] }>((value, outfit) => {
+    const preferences = (rated || []).reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights: Record<string, number> }>((value, outfit) => {
       const ids = outfit.outfit_items.map((link: { item_id: string }) => link.item_id)
       if (outfit.rating === 1) ids.forEach((id: string) => { value.itemScores[id] = (value.itemScores[id] || 0) + 2 })
       if (outfit.rating === -1) value.rejectedCombos.push(ids)
+      if (outfit.rating) value.featureWeights = learnFeatureWeights(value.featureWeights, outfit.rating, outfit.feedback_reasons || [])
       return value
-    }, { itemScores: {}, rejectedCombos: [] })
+    }, { itemScores: {}, rejectedCombos: [], featureWeights: {} })
     const currentKey = [...session.item_ids].sort().join(':')
     const next = recommendOutfits((wardrobe || []) as Item[], session.request as OutfitRequest, 8, preferences)
       .find((candidate) => candidate.items.map((item) => item.id).sort().join(':') !== currentKey)
