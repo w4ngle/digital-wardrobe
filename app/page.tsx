@@ -101,7 +101,21 @@ export default function Home() {
     setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
   }
 
-  const handleSnooze = async (item: Item, days: number) => {
+  const handleSnooze = async (item: Item, days: number | null) => {
+    if (days === null) {
+      try {
+        const updated = await updateItem(item.id, { snoozed_until: null })
+        setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
+        setNotice(`«${item.custom_name || item.description || item.subcategory || item.category}» снова участвует в подборе`)
+        window.setTimeout(() => setNotice(''), 3500)
+      } catch (error) {
+        console.error('Ошибка снятия отсрочки вещи:', error)
+        setNotice('Не удалось вернуть вещь в подбор')
+        window.setTimeout(() => setNotice(''), 3500)
+        throw error
+      }
+      return
+    }
     const date = new Date(`${moscowDate()}T12:00:00+03:00`)
     date.setDate(date.getDate() + days)
     try {

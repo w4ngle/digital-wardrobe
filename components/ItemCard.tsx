@@ -13,7 +13,7 @@ type ItemCardProps = {
   onFavorite: (item: Item) => Promise<void>
   onWear: (item: Item) => Promise<void>
   onAvailability: (item: Item, availability: NonNullable<Item['availability']>) => Promise<void>
-  onSnooze: (item: Item, days: number) => Promise<void>
+  onSnooze: (item: Item, days: number | null) => Promise<void>
   onUnavailableReason: (item: Item, reason: string | null) => Promise<void>
 }
 
@@ -102,8 +102,9 @@ export default function ItemCard({ item, onDelete, onEdit, onFavorite, onWear, o
           Не предлагать
           {item.snoozed_until && item.snoozed_until >= moscowDate() && <span className="ml-1 text-[#52635a]">до {item.snoozed_until}</span>}
           <select value={snoozeSelection} disabled={snoozeState === 'saving'} onChange={async (event) => {
-            const days = Number(event.target.value)
-            if (!days) return
+            const value = event.target.value
+            if (!value) return
+            const days = value === 'clear' ? null : Number(value)
             setSnoozeSelection(event.target.value)
             setSnoozeState('saving')
             try {
@@ -114,7 +115,7 @@ export default function ItemCard({ item, onDelete, onEdit, onFavorite, onWear, o
             }
           }} className="mt-1 w-full rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs text-[#52635a]">
             <option value="">{snoozeState === 'saving' ? 'Сохраняю…' : snoozeState === 'error' ? 'Не удалось сохранить' : snoozeState === 'saved' ? 'Срок сохранён' : 'Выбрать срок'}</option>
-            <option value="3">3 дня</option><option value="7">Неделю</option><option value="30">Месяц</option>
+            <option value="3">3 дня</option><option value="7">Неделю</option><option value="30">Месяц</option><option value="clear">Снова предлагать</option>
           </select>
           {snoozeLabel && <span className={`mt-1 block text-[10px] ${snoozeState === 'error' ? 'text-[#8c4a43]' : 'text-[#52635a]'}`}>{snoozeState === 'error' ? 'Не удалось сохранить срок' : `Не предлагать ${snoozeLabel}`}</span>}
         </label>
