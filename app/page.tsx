@@ -104,8 +104,18 @@ export default function Home() {
   const handleSnooze = async (item: Item, days: number) => {
     const date = new Date(`${moscowDate()}T12:00:00+03:00`)
     date.setDate(date.getDate() + days)
-    const updated = await updateItem(item.id, { snoozed_until: moscowDate(date) })
-    setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
+    try {
+      const snoozedUntil = moscowDate(date)
+      const updated = await updateItem(item.id, { snoozed_until: snoozedUntil })
+      setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
+      setNotice(`Не буду предлагать «${item.custom_name || item.description || item.subcategory || item.category}» до ${snoozedUntil}`)
+      window.setTimeout(() => setNotice(''), 3500)
+    } catch (error) {
+      console.error('Ошибка отсрочки вещи:', error)
+      setNotice('Не удалось сохранить срок. Откройте приложение заново и повторите.')
+      window.setTimeout(() => setNotice(''), 3500)
+      throw error
+    }
   }
 
   const handleUnavailableReason = async (item: Item, unavailable_reason: string | null) => {

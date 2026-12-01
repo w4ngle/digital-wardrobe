@@ -21,6 +21,9 @@ const availabilityLabels = { available: 'Доступна', laundry: 'В сти�
 
 export default function ItemCard({ item, onDelete, onEdit, onFavorite, onWear, onAvailability, onSnooze, onUnavailableReason }: ItemCardProps) {
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [snoozeState, setSnoozeState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [snoozeSelection, setSnoozeSelection] = useState('')
+  const snoozeLabel = snoozeSelection === '3' ? '3 дня' : snoozeSelection === '7' ? 'неделю' : snoozeSelection === '30' ? 'месяц' : ''
   const wornToday = Boolean(item.last_worn_at && moscowDate(item.last_worn_at) === moscowDate())
   const handleDelete = async () => {
     if (!confirm('Удалить эту вещь?')) return
@@ -95,7 +98,26 @@ export default function ItemCard({ item, onDelete, onEdit, onFavorite, onWear, o
           </select>
         </label>
         {item.availability === 'unavailable' && <label className="mt-2 block text-[10px] font-medium text-[#817b70]">Почему<select value={item.unavailable_reason || ''} onChange={(event) => onUnavailableReason(item, event.target.value || null)} className="mt-1 w-full rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs text-[#52635a]"><option value="">Выберите причину</option>{['В плохом состоянии', 'Не могу найти', 'Больше не ношу', 'Отдать или выбросить'].map((reason) => <option key={reason}>{reason}</option>)}</select></label>}
-        <label className="mt-2 block text-[10px] font-medium text-[#817b70]">Не предлагать<select value="" onChange={(event) => { if (event.target.value) void onSnooze(item, Number(event.target.value)); event.target.value = '' }} className="mt-1 w-full rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs text-[#52635a]"><option value="">Выбрать срок</option><option value="3">3 дня</option><option value="7">Неделю</option><option value="30">Месяц</option></select></label>
+        <label className="mt-2 block text-[10px] font-medium text-[#817b70]">
+          Не предлагать
+          {item.snoozed_until && item.snoozed_until >= moscowDate() && <span className="ml-1 text-[#52635a]">до {item.snoozed_until}</span>}
+          <select value={snoozeSelection} disabled={snoozeState === 'saving'} onChange={async (event) => {
+            const days = Number(event.target.value)
+            if (!days) return
+            setSnoozeSelection(event.target.value)
+            setSnoozeState('saving')
+            try {
+              await onSnooze(item, days)
+              setSnoozeState('saved')
+            } catch {
+              setSnoozeState('error')
+            }
+          }} className="mt-1 w-full rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs text-[#52635a]">
+            <option value="">{snoozeState === 'saving' ? 'Сохраняю…' : snoozeState === 'error' ? 'Не удалось сохранить' : snoozeState === 'saved' ? 'Срок сохранён' : 'Выбрать срок'}</option>
+            <option value="3">3 дня</option><option value="7">Неделю</option><option value="30">Месяц</option>
+          </select>
+          {snoozeLabel && <span className={`mt-1 block text-[10px] ${snoozeState === 'error' ? 'text-[#8c4a43]' : 'text-[#52635a]'}`}>{snoozeState === 'error' ? 'Не удалось сохранить срок' : `Не предлагать ${snoozeLabel}`}</span>}
+        </label>
       </section></div>}
     </article>
   )
