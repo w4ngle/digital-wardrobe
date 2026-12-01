@@ -6,7 +6,7 @@ import { Item, OutfitWithItems } from '@/lib/supabase'
 import { OCCASIONS, OCCASION_DESCRIPTIONS, WEATHER, WEATHER_DESCRIPTIONS, Occasion, OutfitRecommendation, Weather, recommendOutfits, replaceOutfitItem, learnFeatureWeights, explicitOutfitScore } from '@/lib/recommendations'
 import FastImage from '@/components/FastImage'
 import { STYLES } from '@/lib/taxonomy'
-import { ArrowsClockwise, Lock, LockOpen, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
+import { ArrowsClockwise, Lock, LockOpen, ThumbsDown } from '@phosphor-icons/react'
 import { moscowDate } from '@/lib/date'
 
 function Choice<T extends string>({ values, value, onChange }: { values: readonly T[], value: T, onChange: (value: T) => void }) {
@@ -203,9 +203,8 @@ export default function RecommendPage() {
                 <button type="button" onClick={() => handleSave(result, index)} disabled={saved === index} className="mt-2 w-full rounded-xl bg-[#ece7dd] px-4 py-3 text-sm font-semibold text-[#3f4f46] disabled:bg-[#dfe9e2]">
                   {saved === index ? '✓ Сохранено' : 'Сохранить образ'}
                 </button>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => handleRate(result, index, 1)} disabled={Boolean(rated[index])} className="flex items-center justify-center gap-2 rounded-xl border border-[#cfd9d2] px-3 py-2 text-xs font-semibold disabled:bg-[#dfe9e2]"><ThumbsUp size={16} />{rated[index] === 1 ? 'Учтено' : 'Нравится'}</button>
-                  <button type="button" onClick={() => { setDislikeIndex(index); setDislikeReasons([]) }} disabled={Boolean(rated[index])} className="flex items-center justify-center gap-2 rounded-xl border border-[#e0d0ce] px-3 py-2 text-xs font-semibold disabled:bg-[#efe3e1]"><ThumbsDown size={16} />{rated[index] === -1 ? 'Учтено' : 'Не моё'}</button>
+                <div className="mt-2">
+                  <button type="button" onClick={() => { setDislikeIndex(index); setDislikeReasons([]) }} disabled={Boolean(rated[index])} className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#e0d0ce] px-3 py-2 text-xs font-semibold disabled:bg-[#efe3e1]"><ThumbsDown size={16} />{rated[index] === -1 ? 'Учтено' : 'Указать, что не подошло'}</button>
                 </div>
                 <div className="mt-3 rounded-2xl bg-[#f3ede4] p-3">
                   <p className="mb-2 text-center text-xs font-semibold text-[#686258]">Оценить образ для будущих подборок</p>
