@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createOutfit, getItems, getOutfits, updateItem } from '@/lib/api'
 import { Item, OutfitWithItems } from '@/lib/supabase'
-import { OCCASIONS, OCCASION_DESCRIPTIONS, WEATHER, WEATHER_DESCRIPTIONS, Occasion, OutfitRecommendation, Weather, recommendOutfits, replaceOutfitItem, learnFeatureWeights } from '@/lib/recommendations'
+import { OCCASIONS, OCCASION_DESCRIPTIONS, WEATHER, WEATHER_DESCRIPTIONS, Occasion, OutfitRecommendation, Weather, recommendOutfits, replaceOutfitItem, learnFeatureWeights, explicitOutfitScore } from '@/lib/recommendations'
 import FastImage from '@/components/FastImage'
 import { STYLES } from '@/lib/taxonomy'
 import { ArrowsClockwise, Lock, LockOpen, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
@@ -36,6 +36,7 @@ export default function RecommendPage() {
   const [saved, setSaved] = useState<number | null>(null)
   const [locked, setLocked] = useState<Record<number, string[]>>({})
   const [rated, setRated] = useState<Record<number, -1 | 1>>({})
+  const [scored, setScored] = useState<Record<number, number>>({})
   const [dislikeIndex, setDislikeIndex] = useState<number | null>(null)
   const [dislikeReasons, setDislikeReasons] = useState<string[]>([])
   const [aiLoading, setAiLoading] = useState(false)
@@ -52,7 +53,11 @@ export default function RecommendPage() {
   }, [])
 
   const preferences = ratedOutfits.reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights: Record<string, number> }>((learned, outfit) => {
-    if (outfit.rating === 1) outfit.items.forEach((item) => { learned.itemScores[item.id] = (learned.itemScores[item.id] || 0) + 2 })
+    if (outfit.rating === 1) {
+      const score = explicitOutfitScore(outfit.feedback_reasons || [])
+      const bonus = score === null ? 2 : Math.max(0, score - 3)
+      outfit.items.forEach((item) => { learned.itemScores[item.id] = (learned.itemScores[item.id] || 0) + bonus })
+    }
     if (outfit.rating === -1) learned.rejectedCombos.push(outfit.items.map((item) => item.id))
     if (outfit.rating) learned.featureWeights = learnFeatureWeights(learned.featureWeights, outfit.rating, outfit.feedback_reasons || [])
     return learned
@@ -130,6 +135,12 @@ export default function RecommendPage() {
     }
   }
 
+  async function handleScore(result: OutfitRecommendation, index: number, score: number) {
+    if (rated[index]) return
+    await handleRate(result, index, score <= 2 ? -1 : 1, [`Оценка: ${score}`])
+    setScored((current) => ({ ...current, [index]: score }))
+  }
+
   async function handleSave(result: OutfitRecommendation, index: number) {
     try {
       await createOutfit({ name: `${occasion} · ${style}`, occasion, notes: result.reason }, result.items.map((item) => item.id))
@@ -195,6 +206,12 @@ export default function RecommendPage() {
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => handleRate(result, index, 1)} disabled={Boolean(rated[index])} className="flex items-center justify-center gap-2 rounded-xl border border-[#cfd9d2] px-3 py-2 text-xs font-semibold disabled:bg-[#dfe9e2]"><ThumbsUp size={16} />{rated[index] === 1 ? 'Учтено' : 'Нравится'}</button>
                   <button type="button" onClick={() => { setDislikeIndex(index); setDislikeReasons([]) }} disabled={Boolean(rated[index])} className="flex items-center justify-center gap-2 rounded-xl border border-[#e0d0ce] px-3 py-2 text-xs font-semibold disabled:bg-[#efe3e1]"><ThumbsDown size={16} />{rated[index] === -1 ? 'Учтено' : 'Не моё'}</button>
+                </div>
+                <div className="mt-3 rounded-2xl bg-[#f3ede4] p-3">
+                  <p className="mb-2 text-center text-xs font-semibold text-[#686258]">Оценить образ для будущих подборок</p>
+                  <div className="flex justify-center gap-1" aria-label="Оценка образа от 1 до 5">
+                    {[1, 2, 3, 4, 5].map((score) => <button key={score} type="button" onClick={() => void handleScore(result, index, score)} disabled={Boolean(rated[index])} className={`text-2xl leading-none disabled:opacity-70 ${scored[index] && score <= scored[index] ? 'text-[#b27a2d]' : 'text-[#cfc5b7]'}`} aria-label={`Оценить на ${score}`}>★</button>)}
+                  </div>
                 </div>
                 {dislikeIndex === index && <div className="mt-3 rounded-2xl bg-[#f3ede4] p-3"><p className="mb-2 text-xs font-semibold">Что не подошло?</p><div className="flex flex-wrap gap-2">{['Не нравится сочетание', 'Не по погоде', 'Не по случаю', 'Неудобно', 'Не хочу эту вещь сегодня'].map((reason) => <button type="button" key={reason} onClick={() => setDislikeReasons((current) => current.includes(reason) ? current.filter((value) => value !== reason) : [...current, reason])} className={`rounded-full px-3 py-2 text-[11px] ${dislikeReasons.includes(reason) ? 'bg-[#6f1820] text-white' : 'bg-white text-[#686258]'}`}>{reason}</button>)}</div><button type="button" onClick={() => handleRate(result, index, -1, dislikeReasons)} disabled={!dislikeReasons.length} className="mt-3 w-full rounded-xl bg-[#6f1820] px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Запомнить</button></div>}
               </div>

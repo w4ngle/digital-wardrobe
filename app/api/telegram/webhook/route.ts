@@ -1,7 +1,7 @@
 import { botReply, helpMessage, todayUrl, welcomeMessage } from '@/lib/bot-messages'
 import { allowedTelegramUserIds } from '@/lib/telegram-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
-import { OutfitRequest, recommendOutfits, learnFeatureWeights } from '@/lib/recommendations'
+import { OutfitRequest, recommendOutfits, learnFeatureWeights, explicitOutfitScore } from '@/lib/recommendations'
 import { Item } from '@/lib/supabase'
 import { outfitWidgetState, parseOutfitWidgetAction } from '@/lib/telegram-widget'
 import { appUrl, morningOutfitMessage, recommendUrl } from '@/lib/bot-messages'
@@ -114,7 +114,11 @@ async function handleOutfitAction(token: string, actionData: string, context: {
     ])
     const preferences = (rated || []).reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights: Record<string, number> }>((value, outfit) => {
       const ids = outfit.outfit_items.map((link: { item_id: string }) => link.item_id)
-      if (outfit.rating === 1) ids.forEach((id: string) => { value.itemScores[id] = (value.itemScores[id] || 0) + 2 })
+      if (outfit.rating === 1) {
+        const score = explicitOutfitScore(outfit.feedback_reasons || [])
+        const bonus = score === null ? 2 : Math.max(0, score - 3)
+        ids.forEach((id: string) => { value.itemScores[id] = (value.itemScores[id] || 0) + bonus })
+      }
       if (outfit.rating === -1) value.rejectedCombos.push(ids)
       if (outfit.rating) value.featureWeights = learnFeatureWeights(value.featureWeights, outfit.rating, outfit.feedback_reasons || [])
       return value

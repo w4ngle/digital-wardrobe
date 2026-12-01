@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Item } from './supabase'
-import { buildPackingList, learnFeatureWeights, pickDailyOutfit, recommendOutfits, replaceOutfitItem } from './recommendations'
+import { buildPackingList, explicitOutfitScore, learnFeatureWeights, pickDailyOutfit, recommendOutfits, replaceOutfitItem } from './recommendations'
 
 const item = (id: string, category: string, color: string, style = 'Повседневный', warmth = 3): Item => ({
   id, category, color, style, warmth,
@@ -16,6 +16,11 @@ describe('recommendOutfits', () => {
 
     expect(weights.weather).toBeGreaterThan(1.2)
     expect(weights.comfort).toBeGreaterThan(0.8)
+  })
+
+  it('reads a numeric outfit score from stored feedback', () => {
+    expect(explicitOutfitScore(['Оценка: 5'])).toBe(5)
+    expect(explicitOutfitScore(['Не по погоде'])).toBeNull()
   })
 
   it('does not use sports clothing for an ordinary daily outfit', () => {

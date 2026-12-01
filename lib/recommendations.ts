@@ -58,8 +58,14 @@ export type OutfitPreferences = Record<string, number> | {
   featureWeights?: Partial<FeatureWeights>
 }
 
+export function explicitOutfitScore(reasons: string[] = []) {
+  const value = reasons.find((reason) => /^Оценка: [1-5]$/.test(reason))
+  return value ? Number(value.split(': ')[1]) : null
+}
+
 export function learnFeatureWeights(weights: Partial<FeatureWeights> = {}, rating: -1 | 1, reasons: string[] = []) {
   const next = { ...weights }
+  const score = explicitOutfitScore(reasons)
   if (rating === -1) {
     if (reasons.includes('Не по погоде')) next.weather = Math.min(3, (next.weather || 1.2) + 0.2)
     if (reasons.includes('Не по случаю')) next.formality = Math.min(3, (next.formality || 1.1) + 0.2)
@@ -67,6 +73,7 @@ export function learnFeatureWeights(weights: Partial<FeatureWeights> = {}, ratin
     if (reasons.includes('Не нравится сочетание')) next.color = Math.min(3, (next.color || 1) + 0.2)
   }
   if (rating === 1 && reasons.length === 0) next.style = Math.min(3, (next.style || 1) + 0.05)
+  if (score !== null && score >= 4) next.style = Math.min(3, (next.style || 1) + 0.05)
   return next
 }
 

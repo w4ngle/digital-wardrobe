@@ -1,5 +1,5 @@
 import { appUrl, morningOutfitMessage, recommendUrl } from '@/lib/bot-messages'
-import { pickDailyOutfit, recommendOutfits, Weather, learnFeatureWeights } from '@/lib/recommendations'
+import { pickDailyOutfit, recommendOutfits, Weather, learnFeatureWeights, explicitOutfitScore } from '@/lib/recommendations'
 import { uniqueDemoItems } from '@/lib/demo-items'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { isCronRequest } from '@/lib/cron-auth'
@@ -45,7 +45,11 @@ export async function GET(request: Request) {
   } catch { /* use seasonal-neutral fallback */ }
   const preferences = (rated || []).reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights: Record<string, number> }>((value, saved) => {
     const ids = saved.outfit_items.map((link: { item_id: string }) => link.item_id)
-    if (saved.rating === 1) ids.forEach((id: string) => { value.itemScores[id] = (value.itemScores[id] || 0) + 2 })
+    if (saved.rating === 1) {
+      const score = explicitOutfitScore(saved.feedback_reasons || [])
+      const bonus = score === null ? 2 : Math.max(0, score - 3)
+      ids.forEach((id: string) => { value.itemScores[id] = (value.itemScores[id] || 0) + bonus })
+    }
     if (saved.rating === -1) value.rejectedCombos.push(ids)
     if (saved.rating) value.featureWeights = learnFeatureWeights(value.featureWeights, saved.rating, saved.feedback_reasons || [])
     return value
