@@ -23,6 +23,16 @@ describe('recommendOutfits', () => {
     expect(result.items.map((candidate) => candidate.id)).not.toContain('sport-top')
   })
 
+  it('keeps sports clothes out of ordinary occasions even when sport style is selected', () => {
+    const [result] = recommendOutfits([
+      item('sport-top', 'Верх', 'черный', 'Спортивный'),
+      item('casual-top', 'Верх', 'белый'),
+      item('bottom', 'Низ', 'синий'),
+    ], { occasion: 'На каждый день', weather: 'Тепло', style: 'Спортивный' })
+
+    expect(result.items.map((candidate) => candidate.id)).not.toContain('sport-top')
+  })
+
   it('prefers matching style', () => {
     const [result] = recommendOutfits([
       item('top-casual', 'Верх', 'белый'),
@@ -80,6 +90,19 @@ describe('recommendOutfits', () => {
       .filter((candidate) => ['Верх', 'Низ', 'Платье', 'Комплект'].includes(candidate.category))
       .map((candidate) => candidate.id).sort().join(':'))
     expect(new Set(baseKeys).size).toBe(results.length)
+  })
+
+  it('offers skirt and trousers as different variants instead of discarding the skirt in cool weather', () => {
+    const results = recommendOutfits([
+      item('top', 'Верх', 'молочный'),
+      { ...item('skirt', 'Низ', 'черный', 'Нарядный', 2), subcategory: 'Юбка' },
+      item('trousers', 'Низ', 'серый', 'Повседневный', 3),
+      { ...item('boots', 'Обувь', 'черный', 'Повседневный', 4), subcategory: 'Ботинки' },
+    ], { occasion: 'Прогулка', weather: 'Прохладно', style: 'Повседневный' }, 2)
+
+    const silhouettes = results.map((result) => result.items.find((candidate) => candidate.category === 'Низ')?.id)
+    expect(silhouettes).toContain('skirt')
+    expect(silhouettes).toContain('trousers')
   })
 
   it('rotates the morning outfit away from recently sent combinations', () => {

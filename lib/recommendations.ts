@@ -129,6 +129,26 @@ function buildReason(request: OutfitRequest, hasOuterwear: boolean) {
   return `${request.style} образ для повода «${request.occasion.toLowerCase()}» и погоды «${request.weather.toLowerCase()}». Цвета и уровень формальности сочетаются.${layer}`
 }
 
+function silhouette(items: Item[]) {
+  if (items.some((item) => item.category === 'Платье')) return 'платье'
+  if (items.some((item) => item.category === 'Комплект')) return 'комплект'
+  if (items.some((item) => item.category === 'Купальник')) return 'купальник'
+  const bottom = items.find((item) => item.category === 'Низ')
+  const name = `${bottom?.subcategory || ''} ${bottom?.description || ''}`.toLowerCase()
+  if (/юбк/.test(name)) return 'юбка'
+  if (/брюк|джинс|лосин/.test(name)) return 'штаны'
+  return 'низ'
+}
+
+function weatherAdjustment(items: Item[], request: OutfitRequest) {
+  if (request.weather === 'Жарко' || request.weather === 'Тепло') return 0
+  const hasSkirtOrDress = items.some((item) => item.category === 'Платье' || (item.category === 'Низ' && /юбк/.test(`${item.subcategory || ''} ${item.description || ''}`.toLowerCase())))
+  if (!hasSkirtOrDress) return 0
+  const hasLegCoverage = items.some((item) => item.category === 'Обувь' && /сапог|ботинк/.test(`${item.subcategory || ''} ${item.description || ''}`.toLowerCase()))
+  const hasOuterwear = items.some((item) => item.category === 'Верхняя одежда')
+  return hasLegCoverage || hasOuterwear ? 0 : -2
+}
+
 function itemIdentity(item: Item) {
   const photo = item.photo_url?.split('?')[0]
   if (photo) return `photo:${photo}`.toLowerCase()
@@ -140,7 +160,7 @@ function itemIdentity(item: Item) {
 
 export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 3, preferences: OutfitPreferences = {}): OutfitRecommendation[] {
   const today = moscowDate()
-  const allowsSports = request.occasion === 'Тренировка' || request.occasion === 'Активный отдых' || request.style === 'Спортивный'
+  const allowsSports = request.occasion === 'Тренировка' || request.occasion === 'Активный отдых'
   const availableItems = items.filter((item) => (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < today) && (allowsSports || item.style !== 'Спортивный'))
   const byCategory = (category: string) => {
     const ranked = availableItems
@@ -197,7 +217,7 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
             const printPenalty = outfit.filter((item) => item.pattern && item.pattern !== 'Однотонная').length > 1 ? -3 : 0
             const candidate = {
               items: outfit,
-              score: itemTotal + colors + outfitBalance(outfit) + coldLayerPenalty + rainPenalty + printPenalty,
+              score: itemTotal + colors + outfitBalance(outfit) + weatherAdjustment(outfit, request) + coldLayerPenalty + rainPenalty + printPenalty,
               reason: buildReason(request, Boolean(layer)),
             }
             const key = outfit.map((item) => item.id).sort().join(':')
@@ -235,6 +255,9 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
     })
 
   const varied: OutfitRecommendation[] = []
+  const seenSilhouettes = new Set<string>()
+  const postponed: OutfitRecommendation[] = []
+  const shouldVarySilhouette = new Set(unique.map((candidate) => silhouette(candidate.items))).size > 1
   for (const candidate of unique) {
     const base = candidate.items.filter((item) => ['Верх', 'Низ', 'Платье', 'Комплект', 'Купальник'].includes(item.category))
     const isTooSimilar = varied.some((selected) => {
@@ -242,11 +265,18 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
       const selectedIds = new Set(selectedBase.map((item) => item.id))
       return base.length > 0 && base.length === selectedBase.length && base.every((item) => selectedIds.has(item.id))
     })
-    if (!isTooSimilar || varied.length === 0) varied.push(candidate)
+    if (shouldVarySilhouette && varied.length < 2 && seenSilhouettes.has(silhouette(candidate.items))) {
+      postponed.push(candidate)
+      continue
+    }
+    if (!isTooSimilar || varied.length === 0) {
+      varied.push(candidate)
+      seenSilhouettes.add(silhouette(candidate.items))
+    }
     if (varied.length === limit) return varied
   }
 
-  return [...varied, ...unique.filter((candidate) => !varied.includes(candidate))].slice(0, limit)
+  return [...varied, ...postponed, ...unique.filter((candidate) => !varied.includes(candidate) && !postponed.includes(candidate))].slice(0, limit)
 }
 
 function outfitKey(items: Item[]) {
