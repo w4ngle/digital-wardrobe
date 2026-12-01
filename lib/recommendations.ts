@@ -140,7 +140,8 @@ function itemIdentity(item: Item) {
 
 export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 3, preferences: OutfitPreferences = {}): OutfitRecommendation[] {
   const today = moscowDate()
-  const availableItems = items.filter((item) => (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < today))
+  const allowsSports = request.occasion === 'Тренировка' || request.occasion === 'Активный отдых' || request.style === 'Спортивный'
+  const availableItems = items.filter((item) => (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < today) && (allowsSports || item.style !== 'Спортивный'))
   const byCategory = (category: string) => {
     const ranked = availableItems
     .filter((item) => item.category === category)

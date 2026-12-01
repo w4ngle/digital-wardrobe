@@ -8,6 +8,7 @@ import { appUrl, morningOutfitMessage, recommendUrl } from '@/lib/bot-messages'
 import { outfitCardToken } from '@/lib/outfit-card-token'
 import { moscowDayStart } from '@/lib/date'
 import { signItemPhotos } from '@/lib/server-photos'
+import { markItemsWorn, setItemsLaundry } from '@/lib/server-wear'
 
 type TelegramUpdate = {
   message?: {
@@ -71,7 +72,8 @@ async function handleOutfitAction(token: string, actionData: string, context: {
       status = 'worn'
       notice = 'Образ уже отмечен'
     } else {
-      const { data: wornItems, error: wearError } = await admin.rpc('mark_items_worn', { p_item_ids: items.map((item) => item.id) })
+      let { data: wornItems, error: wearError } = await admin.rpc('mark_items_worn', { p_item_ids: items.map((item) => item.id) })
+      if (wearError?.code === 'PGRST202') { const fallback = await markItemsWorn(items.map((item) => item.id)); wornItems = fallback.data; wearError = fallback.error as typeof wearError }
       if (wearError) {
         await admin.from('telegram_widget_sessions').update({ status: 'ready' }).eq('id', session.id)
         status = 'ready'
@@ -182,12 +184,13 @@ export async function POST(request: Request) {
     const { data: worn } = await admin.from('items').select('id').gte('last_worn_at', since.toISOString())
     const ids = worn?.map((item) => item.id) || []
     const returnAt = new Date(); returnAt.setDate(returnAt.getDate() + 2)
-    const { error: laundryError } = ids.length ? await admin.rpc('set_items_laundry', {
+    let laundryError = ids.length ? (await admin.rpc('set_items_laundry', {
       p_item_ids: ids,
       p_since: since.toISOString(),
       p_laundry: callback.data === 'laundry:all',
       p_return_at: returnAt.toISOString(),
-    }) : { error: null }
+    })).error : null
+    if (laundryError?.code === 'PGRST202') { const fallback = await setItemsLaundry(ids, since.toISOString(), callback.data === 'laundry:all', returnAt.toISOString()); laundryError = fallback as typeof laundryError }
     await telegram(token, 'answerCallbackQuery', {
       callback_query_id: callback.id,
       text: laundryError ? 'Не удалось сохранить. Попробуйте ещё раз.' : callback.data === 'laundry:all' ? 'Отправила в стирку 🧺' : 'Оставила доступными ✨',

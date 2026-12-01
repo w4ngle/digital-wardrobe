@@ -11,6 +11,18 @@ const item = (id: string, category: string, color: string, style = 'Повсед
 })
 
 describe('recommendOutfits', () => {
+  it('does not use sports clothing for an ordinary daily outfit', () => {
+    const [result] = recommendOutfits([
+      item('casual-top', 'Верх', 'белый'),
+      item('sport-top', 'Верх', 'черный', 'Спортивный'),
+      item('jeans', 'Низ', 'синий'),
+      item('boots', 'Обувь', 'черный'),
+      item('coat', 'Верхняя одежда', 'оливковый'),
+    ], { occasion: 'На каждый день', weather: 'Прохладно', style: 'Повседневный' })
+
+    expect(result.items.map((candidate) => candidate.id)).not.toContain('sport-top')
+  })
+
   it('prefers matching style', () => {
     const [result] = recommendOutfits([
       item('top-casual', 'Верх', 'белый'),
