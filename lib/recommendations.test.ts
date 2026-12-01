@@ -104,6 +104,23 @@ describe('recommendOutfits', () => {
     expect(new Set(baseKeys).size).toBe(results.length)
   })
 
+  it('rotates all outfit roles instead of repeating the same top, shoes and bag', () => {
+    const results = recommendOutfits([
+      item('top-1', 'Верх', 'бордовый'), item('top-2', 'Верх', 'молочный'), item('top-3', 'Верх', 'синий'),
+      item('bottom-1', 'Низ', 'чёрный'), item('bottom-2', 'Низ', 'бежевый'), item('bottom-3', 'Низ', 'серый'),
+      item('shoe-1', 'Обувь', 'чёрный'), item('shoe-2', 'Обувь', 'бордовый'), item('shoe-3', 'Обувь', 'молочный'),
+      item('bag-1', 'Сумка', 'чёрный'), item('bag-2', 'Сумка', 'коричневый'), item('bag-3', 'Сумка', 'серебристый'),
+    ], { occasion: 'Университет', weather: 'Тепло', style: 'Повседневный' }, 3)
+
+    expect(results).toHaveLength(3)
+    for (let index = 0; index < results.length; index += 1) {
+      for (let other = index + 1; other < results.length; other += 1) {
+        const shared = results[index].items.filter((candidate) => results[other].items.some((item) => item.id === candidate.id))
+        expect(shared.length).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
   it('offers skirt and trousers as different variants instead of discarding the skirt in cool weather', () => {
     const results = recommendOutfits([
       item('top', 'Верх', 'молочный'),

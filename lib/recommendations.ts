@@ -181,15 +181,9 @@ function buildReason(request: OutfitRequest, hasOuterwear: boolean) {
   return `${request.style} образ для повода «${request.occasion.toLowerCase()}» и погоды «${request.weather.toLowerCase()}». Цвета и уровень формальности сочетаются.${layer}`
 }
 
-function silhouette(items: Item[]) {
-  if (items.some((item) => item.category === 'Платье')) return 'платье'
-  if (items.some((item) => item.category === 'Комплект')) return 'комплект'
-  if (items.some((item) => item.category === 'Купальник')) return 'купальник'
-  const bottom = items.find((item) => item.category === 'Низ')
-  const name = `${bottom?.subcategory || ''} ${bottom?.description || ''}`.toLowerCase()
-  if (/юбк/.test(name)) return 'юбка'
-  if (/брюк|джинс|лосин/.test(name)) return 'штаны'
-  return 'низ'
+function itemOverlap(first: Item[], second: Item[]) {
+  const secondIds = new Set(second.map((item) => item.id))
+  return first.filter((item) => secondIds.has(item.id)).length
 }
 
 function weatherAdjustment(items: Item[], request: OutfitRequest) {
@@ -308,28 +302,31 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
     })
 
   const varied: OutfitRecommendation[] = []
-  const seenSilhouettes = new Set<string>()
-  const postponed: OutfitRecommendation[] = []
-  const shouldVarySilhouette = new Set(unique.map((candidate) => silhouette(candidate.items))).size > 1
-  for (const candidate of unique) {
-    const base = candidate.items.filter((item) => ['Верх', 'Низ', 'Платье', 'Комплект', 'Купальник'].includes(item.category))
-    const isTooSimilar = varied.some((selected) => {
-      const selectedBase = selected.items.filter((item) => ['Верх', 'Низ', 'Платье', 'Комплект', 'Купальник'].includes(item.category))
-      const selectedIds = new Set(selectedBase.map((item) => item.id))
-      return base.length > 0 && base.length === selectedBase.length && base.every((item) => selectedIds.has(item.id))
-    })
-    if (shouldVarySilhouette && varied.length < 2 && seenSilhouettes.has(silhouette(candidate.items))) {
-      postponed.push(candidate)
-      continue
-    }
-    if (!isTooSimilar || varied.length === 0) {
-      varied.push(candidate)
-      seenSilhouettes.add(silhouette(candidate.items))
-    }
-    if (varied.length === limit) return varied
+  const remaining = [...unique]
+  const baseCategories = ['Верх', 'Низ', 'Платье', 'Комплект', 'Купальник']
+  const isSameBase = (candidate: OutfitRecommendation, selected: OutfitRecommendation) => {
+    const base = candidate.items.filter((item) => baseCategories.includes(item.category))
+    const selectedBase = selected.items.filter((item) => baseCategories.includes(item.category))
+    const selectedIds = new Set(selectedBase.map((item) => item.id))
+    return base.length > 0 && base.length === selectedBase.length && base.every((item) => selectedIds.has(item.id))
   }
 
-  return [...varied, ...postponed, ...unique.filter((candidate) => !varied.includes(candidate) && !postponed.includes(candidate))].slice(0, limit)
+  // Keep the best result first, then trade a small amount of score for a
+  // genuinely different outfit. This prevents three variants from sharing
+  // the same top, shoes and bag when the wardrobe has alternatives.
+  while (varied.length < limit && remaining.length > 0) {
+    const nonDuplicateBase = remaining.filter((candidate) => !varied.some((selected) => isSameBase(candidate, selected)))
+    const pool = nonDuplicateBase.length > 0 ? nonDuplicateBase : remaining
+    const next = [...pool].sort((a, b) => {
+      if (varied.length === 0) return b.score - a.score
+      const overlapScore = (candidate: OutfitRecommendation) => Math.max(...varied.map((selected) => itemOverlap(candidate.items, selected.items)), 0)
+      return (b.score - overlapScore(b) * 4) - (a.score - overlapScore(a) * 4)
+    })[0]
+    varied.push(next)
+    remaining.splice(remaining.indexOf(next), 1)
+  }
+
+  return varied
 }
 
 function outfitKey(items: Item[]) {
