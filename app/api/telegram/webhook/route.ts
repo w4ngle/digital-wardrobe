@@ -8,7 +8,7 @@ import { appUrl, morningOutfitMessage, recommendUrl } from '@/lib/bot-messages'
 import { outfitCardToken } from '@/lib/outfit-card-token'
 import { moscowDayStart } from '@/lib/date'
 import { signItemPhotos } from '@/lib/server-photos'
-import { markItemsWorn, setItemsLaundry } from '@/lib/server-wear'
+import { setItemsLaundry } from '@/lib/server-wear'
 
 type TelegramUpdate = {
   message?: {
@@ -72,8 +72,7 @@ async function handleOutfitAction(token: string, actionData: string, context: {
       status = 'worn'
       notice = 'Образ уже отмечен'
     } else {
-      let { data: wornItems, error: wearError } = await admin.rpc('mark_items_worn', { p_item_ids: items.map((item) => item.id) })
-      if (wearError?.code === 'PGRST202') { const fallback = await markItemsWorn(items.map((item) => item.id)); wornItems = fallback.data; wearError = fallback.error as typeof wearError }
+      const { data: wornItems, error: wearError } = await admin.rpc('mark_items_worn', { p_item_ids: items.map((item) => item.id) })
       if (wearError) {
         await admin.from('telegram_widget_sessions').update({ status: 'ready' }).eq('id', session.id)
         status = 'ready'

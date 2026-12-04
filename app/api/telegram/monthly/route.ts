@@ -7,8 +7,10 @@ export async function GET(request: Request) {
   const chatId = process.env.TELEGRAM_ALLOWED_USER_ID
   if (!token || !chatId) return new Response('Telegram is not configured', { status: 500 })
 
-  const start = new Date(); start.setUTCMonth(start.getUTCMonth() - 1, 1); start.setUTCHours(0, 0, 0, 0)
-  const previous = new Date(start); previous.setUTCMonth(previous.getUTCMonth() - 1)
+  const month = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit' })
+  const start = new Date(`${month}-01T00:00:00+03:00`)
+  const [year, monthNumber] = month.split('-').map(Number)
+  const previous = new Date(Date.UTC(year, monthNumber - 2, 1) - 3 * 60 * 60 * 1000)
   const admin = getSupabaseAdmin()
   const [{ data: items, error: itemsError }, { data: history, error: historyError }] = await Promise.all([
     admin.from('items').select('id, custom_name, description, subcategory, category, wear_count, is_favorite'),

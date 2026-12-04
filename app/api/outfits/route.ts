@@ -16,7 +16,7 @@ const OutfitInput = z.object({
     suggested_by_name: z.string().trim().min(1).max(60).nullable().optional(),
     partner_message: z.string().trim().max(300).nullable().optional(),
   }),
-  itemIds: z.array(z.string().uuid()).min(1).max(10),
+  itemIds: z.array(z.string().uuid()).min(1).max(10).refine((ids) => new Set(ids).size === ids.length),
 })
 
 export async function GET() {

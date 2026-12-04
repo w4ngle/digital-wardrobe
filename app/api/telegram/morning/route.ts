@@ -14,6 +14,8 @@ export async function GET(request: Request) {
   if (!token || !chatId) return new Response('Telegram is not configured', { status: 500 })
 
   const admin = getSupabaseAdmin()
+  const { error: laundryError } = await admin.from('items').update({ availability: 'available', laundry_return_at: null, wears_since_wash: 0 }).eq('availability', 'laundry').lte('laundry_return_at', new Date().toISOString())
+  if (laundryError) return new Response(laundryError.message, { status: 500 })
   const retentionDate = new Date()
   retentionDate.setDate(retentionDate.getDate() - 30)
   await admin.from('telegram_widget_sessions').delete().lt('created_at', retentionDate.toISOString())

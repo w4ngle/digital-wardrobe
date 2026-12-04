@@ -8,7 +8,7 @@ import {
   formatErrors,
   checkAllNumbersExist,
 } from '@/lib/ai/validate-outfit'
-import { OCCASIONS, recommendOutfits, WEATHER } from '@/lib/recommendations'
+import { OCCASIONS, recommendOutfits, WEATHER, explicitOutfitScore, learnFeatureWeights } from '@/lib/recommendations'
 import { STYLES } from '@/lib/taxonomy'
 import { hasValidSession } from '@/lib/telegram-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
@@ -36,9 +36,23 @@ export async function POST(req: NextRequest) {
     const { query, weather, request } = parsed.data
 
     // Получаем все вещи
-    const { data, error } = await getSupabaseAdmin().from('items').select('*').or('availability.is.null,availability.eq.available')
+    const admin = getSupabaseAdmin()
+    const [{ data, error }, { data: rated }] = await Promise.all([
+      admin.from('items').select('*').or('availability.is.null,availability.eq.available'),
+      admin.from('outfits').select('rating, feedback_reasons, outfit_items(item_id)').not('rating', 'is', null).order('created_at', { ascending: false }).limit(200),
+    ])
     if (error) throw error
-    const items = await signItemPhotos(data || [])
+    const preferences = (rated || []).reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights: Record<string, number> }>((value, saved) => {
+      const ids = saved.outfit_items.map((link: { item_id: string }) => link.item_id)
+      if (saved.rating === 1) {
+        const score = explicitOutfitScore(saved.feedback_reasons || [])
+        ids.forEach((id: string) => { value.itemScores[id] = (value.itemScores[id] || 0) + (score === null ? 2 : Math.max(0, score - 3)) })
+      }
+      if (saved.rating === -1) value.rejectedCombos.push(ids)
+      if (saved.rating) value.featureWeights = learnFeatureWeights(value.featureWeights, saved.rating, saved.feedback_reasons || [])
+      return value
+    }, { itemScores: {}, rejectedCombos: [], featureWeights: {} })
+    const items = data || []
 
     if (items.length < 3) {
       return NextResponse.json(
@@ -48,11 +62,15 @@ export async function POST(req: NextRequest) {
     }
 
     // Строим каталог
-    const catalog = buildCatalog(items)
+    const eligible = buildCatalog(items)
+    const ranked = recommendOutfits(items, request, 12, preferences)
+    const candidateIds = new Set(ranked.flatMap((outfit) => outfit.items.map((item) => item.id)))
+    if (request.requiredItemId) candidateIds.add(request.requiredItemId)
+    const catalog = (candidateIds.size ? eligible.filter((item) => candidateIds.has(item.id)) : eligible).slice(0, 60).map((item, index) => ({ ...item, number: index + 1 }))
     const catalogText = formatCatalog(catalog)
 
     // Формируем промпт
-    let userPrompt = `КАТАЛОГ:\n${catalogText}\n\nЗАПРОС: ${query}`
+    let userPrompt = `КАТАЛОГ:\n${catalogText}\n\nЗАПРОС: ${query}\n\nПредпочитай вещи с положительной оценкой: ${Object.entries(preferences.itemScores).filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id]) => catalog.find((item) => item.id === id)?.number).filter(Boolean).join(', ') || 'пока нет данных'}. Отклонённые сочетания не повторяй.`
     if (weather) {
       userPrompt += `\nПОГОДА: ${weather.tempC}°C${weather.rain ? ', дождь' : ''}`
     }
@@ -88,6 +106,8 @@ export async function POST(req: NextRequest) {
 
         // Валидируем образ
         const validationErrors = validateOutfit(selectedItems, weather, request)
+        const rejected = preferences.rejectedCombos.some((combo) => combo.filter((id) => selectedItems.some((item) => item.id === id)).length >= Math.max(2, combo.length - 1))
+        if (rejected) validationErrors.push({ code: 'rejected_combination', message: 'Пользователь ранее отклонил похожее сочетание' })
         if (request.requiredItemId && !selectedItems.some((item) => item.id === request.requiredItemId)) {
           validationErrors.push({ code: 'missing_required_item', message: 'Не использована обязательная вещь' })
         }
@@ -102,7 +122,7 @@ export async function POST(req: NextRequest) {
         ).filter(Boolean)
 
         return NextResponse.json({
-          items: outfitItems,
+          items: await signItemPhotos(outfitItems),
           title: result.title,
           reasoning: result.reasoning,
           missing_note: result.missing_note,
@@ -121,7 +141,7 @@ export async function POST(req: NextRequest) {
     // Все попытки провалились — откат на правила
     console.warn('AI recommendation failed, falling back to rules')
 
-    const fallbackResult = recommendOutfits(items, request, 1)[0]
+    const fallbackResult = ranked[0]
 
     if (!fallbackResult) {
       return NextResponse.json(
@@ -131,7 +151,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({
-      items: fallbackResult.items,
+      items: await signItemPhotos(fallbackResult.items),
       title: 'Образ по правилам',
       reasoning: fallbackResult.reason,
       missing_note: null,

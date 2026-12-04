@@ -24,7 +24,7 @@ export interface CatalogItem {
  * Преобразует массив вещей в компактный каталог с номерами
  */
 export function buildCatalog(items: Item[]): CatalogItem[] {
-  return items.filter((item) => !item.availability || item.availability === 'available').map((item, index) => ({
+  return items.filter((item) => (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < new Date().toISOString().slice(0, 10))).map((item, index) => ({
     number: index + 1,
     id: item.id,
     category: item.category,
