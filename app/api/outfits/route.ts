@@ -12,7 +12,7 @@ const OutfitInput = z.object({
     occasion: z.string().trim().max(100).nullable(),
     notes: z.string().trim().max(500).nullable(),
     rating: z.union([z.literal(-1), z.literal(1)]).nullable().optional(),
-    feedback_reasons: z.preprocess((value) => value ?? [], z.array(z.string().trim().min(1).max(80)).max(5)),
+    feedback_reasons: z.preprocess((value) => value ?? [], z.array(z.string().trim().min(1).max(80)).max(6)),
     suggested_by_name: z.string().trim().min(1).max(60).nullable().optional(),
     partner_message: z.string().trim().max(300).nullable().optional(),
   }),

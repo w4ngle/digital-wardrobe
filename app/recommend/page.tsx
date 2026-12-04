@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createOutfit, getItems, getOutfits, updateItem } from '@/lib/api'
 import { Item, OutfitWithItems } from '@/lib/supabase'
 import { OCCASIONS, OCCASION_DESCRIPTIONS, WEATHER, WEATHER_DESCRIPTIONS, Occasion, OutfitRecommendation, Weather, recommendOutfits, replaceOutfitItem, learnFeatureWeights, explicitOutfitScore } from '@/lib/recommendations'
 import FastImage from '@/components/FastImage'
 import { STYLES } from '@/lib/taxonomy'
-import { ArrowsClockwise, Lock, LockOpen, ThumbsDown } from '@phosphor-icons/react'
+import { ArrowsClockwise, Lock, LockOpen } from '@phosphor-icons/react'
 import { moscowDate } from '@/lib/date'
 
 function Choice<T extends string>({ values, value, onChange }: { values: readonly T[], value: T, onChange: (value: T) => void }) {
@@ -31,14 +31,18 @@ export default function RecommendPage() {
   const [transport, setTransport] = useState<'Пешком' | 'Автобус' | 'Такси'>('Автобус')
   const [requiredItemId, setRequiredItemId] = useState('')
   const [rediscover, setRediscover] = useState(false)
+  const [wish, setWish] = useState('')
   const [results, setResults] = useState<OutfitRecommendation[]>([])
   const [loading, setLoading] = useState(true)
   const [saved, setSaved] = useState<number | null>(null)
   const [locked, setLocked] = useState<Record<number, string[]>>({})
   const [rated, setRated] = useState<Record<number, -1 | 1>>({})
+  const [ratingPending, setRatingPending] = useState<number | null>(null)
+  const ratingInFlight = useRef(new Set<number>())
   const [scored, setScored] = useState<Record<number, number>>({})
   const [dislikeIndex, setDislikeIndex] = useState<number | null>(null)
   const [dislikeReasons, setDislikeReasons] = useState<string[]>([])
+  const [dislikeScore, setDislikeScore] = useState<number | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
   const [aiUsed, setAiUsed] = useState(false)
 
@@ -65,14 +69,14 @@ export default function RecommendPage() {
 
   async function handleAiRecommend() {
     setAiLoading(true)
-    setSaved(null); setLocked({}); setRated({})
+    setAiUsed(false)
+    setSaved(null); setLocked({}); setRated({}); setScored({}); setDislikeIndex(null); setDislikeScore(null)
     const local = recommendOutfits(items, { occasion, weather, style, rain, transport, requiredItemId: requiredItemId || undefined, rediscover }, 3, preferences)
     setResults(local)
     try {
-      const requiredNumber = requiredItemId ? items.filter((item) => !item.availability || item.availability === 'available').findIndex((item) => item.id === requiredItemId) + 1 : 0
       const response = await fetch('/api/recommend', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: `${occasion}; стиль: ${style}; транспорт: ${transport}; ${rain ? 'дождь; ' : ''}${requiredNumber ? `обязательно использовать вещь №${requiredNumber}; ` : ''}${rediscover ? 'предпочесть давно не ношенные вещи' : ''}`, weather: { tempC: weather === 'Жарко' ? 29 : weather === 'Тепло' ? 22 : weather === 'Прохладно' ? 13 : 2, rain }, request: { occasion, weather, style, rain, transport, requiredItemId: requiredItemId || undefined, rediscover } }),
+        body: JSON.stringify({ query: `${occasion}; стиль: ${style}; транспорт: ${transport}; ${rain ? 'дождь; ' : ''}${requiredItemId ? 'обязательно использовать указанную вещь; ' : ''}${rediscover ? 'предпочесть давно не ношенные вещи; ' : ''}${wish.trim() ? `пожелание: ${wish.trim()}` : ''}`, weather: { tempC: weather === 'Жарко' ? 29 : weather === 'Тепло' ? 22 : weather === 'Прохладно' ? 13 : 2, rain }, request: { occasion, weather, style, rain, transport, requiredItemId: requiredItemId || undefined, rediscover } }),
         signal: AbortSignal.timeout(25_000),
       })
       if (!response.ok) throw new Error('ai')
@@ -99,12 +103,18 @@ export default function RecommendPage() {
 
   function handleReplace(index: number, itemId: string) {
     if (locked[index]?.includes(itemId)) return
+    setRated((current) => { const next = { ...current }; delete next[index]; return next })
+    setScored((current) => { const next = { ...current }; delete next[index]; return next })
+    setSaved((current) => current === index ? null : current)
     setResults((current) => current.map((result, resultIndex) => resultIndex === index
       ? replaceOutfitItem(items, result, itemId, { occasion, weather, style, rain, transport, requiredItemId: requiredItemId || undefined, rediscover }, preferences)
       : result))
   }
 
   function refreshUnlocked(index: number) {
+    setRated((current) => { const next = { ...current }; delete next[index]; return next })
+    setScored((current) => { const next = { ...current }; delete next[index]; return next })
+    setSaved((current) => current === index ? null : current)
     setResults((current) => current.map((result, resultIndex) => {
       if (resultIndex !== index) return result
       return result.items.reduce((next, item) => locked[index]?.includes(item.id)
@@ -118,27 +128,53 @@ export default function RecommendPage() {
     const snoozedUntil = moscowDate(date)
     try {
       await updateItem(item.id, { snoozed_until: snoozedUntil })
-      setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, snoozed_until: snoozedUntil } : candidate))
-      setResults((current) => current.filter((result) => !result.items.some((candidate) => candidate.id === item.id)))
+      const available = items.map((candidate) => candidate.id === item.id ? { ...candidate, snoozed_until: snoozedUntil } : candidate)
+      setItems(available)
+      if (requiredItemId === item.id) setRequiredItemId('')
+      setResults((current) => current.map((result) => result.items.some((candidate) => candidate.id === item.id)
+        ? replaceOutfitItem(available, result, item.id, { occasion, weather, style, rain, transport, requiredItemId: requiredItemId === item.id ? undefined : requiredItemId || undefined, rediscover }, preferences)
+        : result).filter((result) => !result.items.some((candidate) => candidate.id === item.id)))
+      setRated({}); setScored({}); setSaved(null)
     } catch { alert('Не удалось отложить вещь') }
   }
 
   async function handleRate(result: OutfitRecommendation, index: number, rating: -1 | 1, feedbackReasons?: string[]) {
+    if (ratingInFlight.current.has(index) || rated[index]) return false
+    ratingInFlight.current.add(index)
+    setRatingPending(index)
     try {
       const outfit = await createOutfit({ name: `${occasion} · ${style}`, occasion, notes: result.reason, rating, feedback_reasons: feedbackReasons || [] }, result.items.map((item) => item.id))
       setRated((current) => ({ ...current, [index]: rating }))
       setRatedOutfits((current) => [...current, outfit])
       setDislikeIndex(null)
       setDislikeReasons([])
+      setDislikeScore(null)
+      return true
     } catch {
       alert('Не удалось сохранить оценку')
+      return false
+    } finally {
+      ratingInFlight.current.delete(index)
+      setRatingPending(null)
     }
   }
 
   async function handleScore(result: OutfitRecommendation, index: number, score: number) {
     if (rated[index]) return
-    await handleRate(result, index, score <= 2 ? -1 : 1, [`Оценка: ${score}`])
-    setScored((current) => ({ ...current, [index]: score }))
+    if (score <= 2) {
+      setDislikeIndex(index)
+      setDislikeScore(score)
+      setDislikeReasons([])
+      return
+    }
+    if (await handleRate(result, index, 1, [`Оценка: ${score}`])) setScored((current) => ({ ...current, [index]: score }))
+  }
+
+  async function submitLowScore(result: OutfitRecommendation, index: number) {
+    if (!dislikeScore) return
+    if (await handleRate(result, index, -1, [`Оценка: ${dislikeScore}`, ...dislikeReasons])) {
+      setScored((current) => ({ ...current, [index]: dislikeScore }))
+    }
   }
 
   async function handleSave(result: OutfitRecommendation, index: number) {
@@ -165,6 +201,7 @@ export default function RecommendPage() {
           <label className="flex items-center gap-3 rounded-2xl bg-[#f3ede4] p-3 text-sm font-medium"><input type="checkbox" checked={rain} onChange={(event) => setRain(event.target.checked)} className="h-5 w-5" />Дождь или мокрый снег</label>
           <div><h2 className="mb-3 text-sm font-semibold">Как добираемся</h2><Choice values={['Пешком', 'Автобус', 'Такси'] as const} value={transport} onChange={setTransport} /></div>
           <div><h2 className="mb-3 text-sm font-semibold">Настроение</h2><Choice values={STYLES} value={style} onChange={setStyle} /></div>
+          <label className="block text-sm font-semibold">Что ещё учесть? <span className="font-normal text-[#817b70]">необязательно</span><textarea value={wish} onChange={(event) => setWish(event.target.value)} maxLength={200} rows={2} placeholder="Например: хочу что-то яркое, но удобное" className="mt-2 w-full resize-none rounded-xl border border-[#ddd7cc] bg-white px-3 py-3 font-normal outline-none focus:border-[#597461]" /></label>
           <label className="block text-sm font-semibold">Собрать с конкретной вещью<select value={requiredItemId} onChange={(event) => setRequiredItemId(event.target.value)} className="mt-2 w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-3 font-normal"><option value="">Не важно</option>{items.filter((item) => !item.availability || item.availability === 'available').map((item) => <option key={item.id} value={item.id}>{item.custom_name || item.description || `${item.subcategory || item.category} · ${item.color}`}</option>)}</select></label>
           <label className="flex items-center gap-3 rounded-2xl bg-[#f3ede4] p-3 text-sm font-medium"><input type="checkbox" checked={rediscover} onChange={(event) => setRediscover(event.target.checked)} className="h-5 w-5" />Добавить вещи, которые давно не носились</label>
           <button type="button" disabled={loading || aiLoading || items.length < 2} onClick={handleAiRecommend} className="w-full rounded-full bg-[#1f422f] px-4 py-3.5 font-semibold text-white disabled:opacity-35">{loading ? 'Загружаем гардероб…' : aiLoading ? 'Подбираем…' : 'Показать варианты'}</button>
@@ -203,16 +240,13 @@ export default function RecommendPage() {
                 <button type="button" onClick={() => handleSave(result, index)} disabled={saved === index} className="mt-2 w-full rounded-xl bg-[#ece7dd] px-4 py-3 text-sm font-semibold text-[#3f4f46] disabled:bg-[#dfe9e2]">
                   {saved === index ? '✓ Сохранено' : 'Сохранить образ'}
                 </button>
-                <div className="mt-2">
-                  <button type="button" onClick={() => { setDislikeIndex(index); setDislikeReasons([]) }} disabled={Boolean(rated[index])} className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#e0d0ce] px-3 py-2 text-xs font-semibold disabled:bg-[#efe3e1]"><ThumbsDown size={16} />{rated[index] === -1 ? 'Учтено' : 'Указать, что не подошло'}</button>
-                </div>
                 <div className="mt-3 rounded-2xl bg-[#f3ede4] p-3">
                   <p className="mb-2 text-center text-xs font-semibold text-[#686258]">Оценить образ для будущих подборок</p>
                   <div className="flex justify-center gap-1" aria-label="Оценка образа от 1 до 5">
-                    {[1, 2, 3, 4, 5].map((score) => <button key={score} type="button" onClick={() => void handleScore(result, index, score)} disabled={Boolean(rated[index])} className={`text-2xl leading-none disabled:opacity-70 ${scored[index] && score <= scored[index] ? 'text-[#b27a2d]' : 'text-[#cfc5b7]'}`} aria-label={`Оценить на ${score}`}>★</button>)}
+                    {[1, 2, 3, 4, 5].map((score) => <button key={score} type="button" onClick={() => void handleScore(result, index, score)} disabled={Boolean(rated[index]) || ratingPending === index} className={`text-2xl leading-none disabled:opacity-70 ${scored[index] && score <= scored[index] ? 'text-[#b27a2d]' : 'text-[#cfc5b7]'}`} aria-label={`Оценить на ${score}`}>★</button>)}
                   </div>
                 </div>
-                {dislikeIndex === index && <div className="mt-3 rounded-2xl bg-[#f3ede4] p-3"><p className="mb-2 text-xs font-semibold">Что не подошло?</p><div className="flex flex-wrap gap-2">{['Не нравится сочетание', 'Не по погоде', 'Не по случаю', 'Неудобно', 'Не хочу эту вещь сегодня'].map((reason) => <button type="button" key={reason} onClick={() => setDislikeReasons((current) => current.includes(reason) ? current.filter((value) => value !== reason) : [...current, reason])} className={`rounded-full px-3 py-2 text-[11px] ${dislikeReasons.includes(reason) ? 'bg-[#6f1820] text-white' : 'bg-white text-[#686258]'}`}>{reason}</button>)}</div><button type="button" onClick={() => handleRate(result, index, -1, dislikeReasons)} disabled={!dislikeReasons.length} className="mt-3 w-full rounded-xl bg-[#6f1820] px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Запомнить</button></div>}
+                {dislikeIndex === index && <div className="mt-3 rounded-2xl bg-[#f3ede4] p-3"><p className="mb-2 text-xs font-semibold">Что не подошло? Можно выбрать причину</p><div className="flex flex-wrap gap-2">{['Не нравится сочетание', 'Не по погоде', 'Не по случаю', 'Неудобно', 'Не хочу эту вещь сегодня'].map((reason) => <button type="button" key={reason} onClick={() => setDislikeReasons((current) => current.includes(reason) ? current.filter((value) => value !== reason) : [...current, reason])} className={`rounded-full px-3 py-2 text-[11px] ${dislikeReasons.includes(reason) ? 'bg-[#6f1820] text-white' : 'bg-white text-[#686258]'}`}>{reason}</button>)}</div><button type="button" onClick={() => void submitLowScore(result, index)} disabled={ratingPending === index} className="mt-3 w-full rounded-xl bg-[#6f1820] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{ratingPending === index ? 'Сохраняем…' : 'Сохранить оценку'}</button></div>}
               </div>
             </article>
           ))}
