@@ -224,7 +224,7 @@ describe('recommendOutfits', () => {
   })
 
   it('keeps beach outfits light and focused on swimwear', () => {
-    const swimsuit = { ...item('swimsuit', 'Купальник', 'бирюзовый', 'Отпускной', 1), subcategory: 'Раздельный купальник' }
+    const swimsuit = { ...item('swimsuit', 'Купальник', 'бирюзовый', 'Спортивный', 1), subcategory: 'Раздельный купальник' }
     const [result] = recommendOutfits([
       swimsuit,
       { ...item('jacket', 'Верхняя одежда', 'синий', 'Повседневный', 4), subcategory: 'Куртка' },

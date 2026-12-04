@@ -16,4 +16,15 @@ describe('outfit validation', () => {
 
     expect(validateOutfit(catalog, undefined, { occasion: 'Тренировка', style: 'Спортивный' })).toEqual([])
   })
+
+  it('keeps sports clothing out of ordinary outfits but permits swimwear at the beach', () => {
+    const ordinary = buildCatalog([
+      item('top', 'Верх', 'Спортивный'),
+      item('bottom', 'Низ', 'Повседневный'),
+      item('shoes', 'Обувь', 'Повседневный'),
+    ])
+    expect(validateOutfit(ordinary, undefined, { occasion: 'На каждый день', style: 'Повседневный' }).map((error) => error.code)).toContain('sports_in_ordinary_outfit')
+    const beach = buildCatalog([item('swim', 'Купальник', 'Спортивный'), item('bag', 'Сумка', 'Повседневный')])
+    expect(validateOutfit(beach, undefined, { occasion: 'Пляж / бассейн', style: 'Повседневный' }).map((error) => error.code)).not.toContain('sports_in_ordinary_outfit')
+  })
 })

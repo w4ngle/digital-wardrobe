@@ -166,7 +166,7 @@ export function validateOutfit(
     if (items.some((item) => !item.trainingSuitable)) errors.push({ code: 'not_sporty', message: 'Для тренировки нужны только спортивные или отмеченные для тренировки вещи' })
     if (items.some((item) => ['Аксессуар', 'Сумка'].includes(item.category))) errors.push({ code: 'training_extra', message: 'Для тренировки не добавляй аксессуары' })
   }
-  if (request && !['Тренировка', 'Активный отдых'].includes(request.occasion) && items.some((item) => item.style === 'Спортивный')) {
+  if (request && !['Тренировка', 'Активный отдых'].includes(request.occasion) && items.some((item) => item.style === 'Спортивный' && !(request.occasion === 'Пляж / бассейн' && item.category === 'Купальник'))) {
     errors.push({ code: 'sports_in_ordinary_outfit', message: 'Спортивные вещи не подходят для этого повода' })
   }
   if (request?.occasion === 'Пляж / бассейн') {
