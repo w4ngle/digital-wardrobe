@@ -132,6 +132,21 @@ describe('recommendOutfits', () => {
     expect(new Set(baseKeys).size).toBe(results.length)
   })
 
+  it('does not fill every everyday variant with dresses when separates are available', () => {
+    const results = recommendOutfits([
+      { ...item('dress-1', 'Платье', 'зелёный'), custom_name: 'Повседневное платье 1' },
+      { ...item('dress-2', 'Платье', 'синий'), custom_name: 'Повседневное платье 2' },
+      { ...item('top-1', 'Верх', 'белый'), custom_name: 'Базовая рубашка' },
+      { ...item('top-2', 'Верх', 'серый'), custom_name: 'Базовый джемпер' },
+      { ...item('bottom-1', 'Низ', 'чёрный'), custom_name: 'Прямые брюки' },
+      { ...item('bottom-2', 'Низ', 'синий'), custom_name: 'Прямые джинсы' },
+      item('shoes-1', 'Обувь', 'чёрный'), item('shoes-2', 'Обувь', 'белый'),
+    ], { occasion: 'Прогулка', weather: 'Холодно', style: 'Повседневный' }, 3)
+
+    expect(results.some((result) => result.items.some((candidate) => candidate.category === 'Платье'))).toBe(true)
+    expect(results.some((result) => result.items.some((candidate) => candidate.category === 'Верх') && result.items.some((candidate) => candidate.category === 'Низ'))).toBe(true)
+  })
+
   it('rotates all outfit roles instead of repeating the same top, shoes and bag', () => {
     const results = recommendOutfits([
       item('top-1', 'Верх', 'бордовый'), item('top-2', 'Верх', 'молочный'), item('top-3', 'Верх', 'синий'),

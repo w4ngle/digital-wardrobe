@@ -322,7 +322,20 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
       return overlap <= allowedOverlap
     })
     const diversePool = nonDuplicateBase.filter(distinctEnough)
-    const pool = diversePool.length > 0 ? diversePool : (nonDuplicateBase.length > 0 ? nonDuplicateBase : remaining)
+    const selectedHasDress = varied.some((candidate) => candidate.items.some((item) => item.category === 'Платье'))
+    const selectedHasSeparate = varied.some((candidate) => candidate.items.some((item) => item.category === 'Низ') && candidate.items.some((item) => item.category === 'Верх'))
+    const remainingHasDress = diversePool.some((candidate) => candidate.items.some((item) => item.category === 'Платье'))
+    const remainingHasSeparate = diversePool.some((candidate) => candidate.items.some((item) => item.category === 'Низ') && candidate.items.some((item) => item.category === 'Верх'))
+    const balancedPool = selectedHasDress && remainingHasSeparate
+      ? diversePool.filter((candidate) => candidate.items.some((item) => item.category === 'Низ') && candidate.items.some((item) => item.category === 'Верх'))
+      : selectedHasSeparate && remainingHasDress
+        ? diversePool.filter((candidate) => candidate.items.some((item) => item.category === 'Платье'))
+        : diversePool
+    const pool = balancedPool.length > 0
+      ? balancedPool
+      : diversePool.length > 0
+        ? diversePool
+        : (nonDuplicateBase.length > 0 ? nonDuplicateBase : remaining)
     const next = [...pool].sort((a, b) => {
       if (varied.length === 0) return b.score - a.score
       const overlapScore = (candidate: OutfitRecommendation) => Math.max(...varied.map((selected) => itemOverlap(candidate.items, selected.items)), 0)
