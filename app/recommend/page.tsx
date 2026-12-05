@@ -38,6 +38,7 @@ export default function RecommendPage() {
   const [rated, setRated] = useState<Record<number, -1 | 1>>({})
   const [ratingPending, setRatingPending] = useState<number | null>(null)
   const ratingInFlight = useRef(new Set<number>())
+  const generationCount = useRef(0)
   const [scored, setScored] = useState<Record<number, number>>({})
   const [scoreSaved, setScoreSaved] = useState<Record<number, boolean>>({})
   const [dislikeIndex, setDislikeIndex] = useState<number | null>(null)
@@ -70,30 +71,12 @@ export default function RecommendPage() {
     setAiLoading(true)
     setAiUsed(false)
     setSaved(null); setLocked({}); setRated({}); setScored({}); setDislikeIndex(null); setDislikeScore(null)
-    const local = recommendOutfits(items, { occasion, weather, style, requiredItemId: requiredItemId || undefined, rediscover }, 3, preferences)
+    const ranked = recommendOutfits(items, { occasion, weather, style, requiredItemId: requiredItemId || undefined, rediscover }, 12, preferences)
+    const offset = ranked.length ? generationCount.current++ % ranked.length : 0
+    const local = ranked.length ? [...ranked.slice(offset), ...ranked.slice(0, offset)].slice(0, 3) : []
     setResults(local)
-    try {
-      const response = await fetch('/api/recommend', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: `${occasion}; стиль: ${style}; ${requiredItemId ? 'обязательно использовать указанную вещь; ' : ''}${rediscover ? 'предпочесть давно не ношенные вещи' : ''}`, weather: { tempC: weather === 'Жарко' ? 29 : weather === 'Тепло' ? 22 : weather === 'Прохладно' ? 13 : 2, rain: false }, request: { occasion, weather, style, requiredItemId: requiredItemId || undefined, rediscover } }),
-        signal: AbortSignal.timeout(25_000),
-      })
-      if (!response.ok) throw new Error('ai')
-      const result = await response.json() as { items: Item[], reasoning: string, source: 'ai' | 'fallback' }
-      if (result.source === 'ai') {
-        const aiResult = { items: result.items, reason: result.reasoning, score: 100 }
-        setResults([aiResult, ...local.filter((candidate) => candidate.items.map((item) => item.id).sort().join(':') !== aiResult.items.map((item) => item.id).sort().join(':'))].slice(0, 3))
-        setAiUsed(true)
-      } else {
-        setResults(local)
-        setAiUsed(false)
-      }
-    } catch {
-      setResults(local)
-      setAiUsed(false)
-    } finally {
-      setAiLoading(false)
-    }
+    setAiUsed(false)
+    setAiLoading(false)
   }
 
   function toggleLock(index: number, itemId: string) {
