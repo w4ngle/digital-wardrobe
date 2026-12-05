@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Item } from './supabase'
-import { buildPackingList, explicitOutfitScore, learnFeatureWeights, pickDailyOutfit, recommendOutfits, replaceOutfitItem } from './recommendations'
+import { buildPackingList, explicitOutfitScore, learnFeatureWeights, pickDailyOutfit, recommendDailyOutfit, recommendOutfits, replaceOutfitItem } from './recommendations'
 
 const item = (id: string, category: string, color: string, style = 'Повседневный', warmth = 3): Item => ({
   id, category, color, style, warmth,
@@ -11,6 +11,34 @@ const item = (id: string, category: string, color: string, style = 'Повсед
 })
 
 describe('recommendOutfits', () => {
+  it('builds a warm everyday outfit for freezing weather instead of a dress or sports kit', () => {
+    const result = recommendDailyOutfit([
+      { ...item('dress', 'Платье', 'молочный', 'Повседневный', 4), custom_name: 'Трикотажное платье' },
+      { ...item('sweater', 'Верх', 'молочный', 'Повседневный', 4), custom_name: 'Вязаный свитер' },
+      { ...item('trousers', 'Низ', 'тёмно-синий', 'Повседневный', 4), custom_name: 'Тёплые брюки' },
+      { ...item('boots', 'Обувь', 'чёрный', 'Повседневный', 5), custom_name: 'Зимние ботинки' },
+      { ...item('parka', 'Верхняя одежда', 'оливковый', 'Повседневный', 5), custom_name: 'Тёплая парка' },
+      { ...item('vest', 'Верх', 'бежевый', 'Повседневный', 5), custom_name: 'Утеплённый жилет', layer_role: 'Второй слой' },
+      { ...item('sports', 'Комплект', 'чёрный', 'Спортивный', 4), custom_name: 'Форма для тренировки' },
+    ], -13)
+
+    expect(result?.items.map((piece) => piece.id)).toEqual(expect.arrayContaining(['sweater', 'trousers', 'boots', 'parka']))
+    expect(result?.items.map((piece) => piece.id)).not.toContain('dress')
+    expect(result?.items.map((piece) => piece.id)).not.toContain('sports')
+    expect(result?.items.map((piece) => piece.id)).not.toContain('vest')
+  })
+
+  it('does not replace a missing winter layer with a dressy or thin item', () => {
+    const result = recommendDailyOutfit([
+      { ...item('dress', 'Платье', 'белый', 'Нарядный', 2), custom_name: 'Вечернее платье' },
+      { ...item('top', 'Верх', 'белый', 'Повседневный', 4), custom_name: 'Свитер' },
+      { ...item('bottom', 'Низ', 'синий', 'Повседневный', 4), custom_name: 'Брюки' },
+      { ...item('shoes', 'Обувь', 'чёрный', 'Повседневный', 2), custom_name: 'Балетки' },
+    ], -8)
+
+    expect(result).toBeNull()
+  })
+
   it('learns which feature needs more weight from feedback reasons', () => {
     const weights = learnFeatureWeights({}, -1, ['Не по погоде', 'Неудобно'])
 

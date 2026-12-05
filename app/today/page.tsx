@@ -8,7 +8,7 @@ import OutfitCollage from '@/components/OutfitCollage'
 import { Cloud } from '@phosphor-icons/react'
 import FastImage from '@/components/FastImage'
 import { moscowDate } from '@/lib/date'
-import { recommendOutfits } from '@/lib/recommendations'
+import { recommendDailyOutfit } from '@/lib/recommendations'
 
 type Weather = { temperature: number, apparent: number, code: number }
 
@@ -76,12 +76,12 @@ export default function TodayPage() {
   const planned = usableOutfits.filter((outfit) => outfit.planned_for && outfit.planned_for >= today).sort((a, b) => a.planned_for!.localeCompare(b.planned_for!))
   const heroOutfit = useMemo(() => {
     if (!items.length) return null
-    const weatherType = weather ? weather.temperature >= 26 ? 'Жарко' : weather.temperature >= 18 ? 'Тепло' : weather.temperature <= 5 ? 'Холодно' : 'Прохладно' : 'Прохладно'
-    const recommendation = recommendOutfits(items, {
-      occasion: 'На каждый день', weather: weatherType, style: 'Повседневный',
-      rain: Boolean(weather && weather.code >= 51 && weather.code <= 67),
-    }, 1)[0]
-    return recommendation ? { name: 'Образ по погоде', occasion: 'На каждый день', notes: recommendation.reason, items: recommendation.items } : null
+    const recommendation = recommendDailyOutfit(
+      items,
+      weather?.apparent ?? null,
+      Boolean(weather && weather.code >= 51 && weather.code <= 67),
+    )
+    return recommendation ? { name: weather ? 'Образ по погоде' : 'Базовый образ', occasion: 'На каждый день', notes: recommendation.reason, items: recommendation.items } : null
   }, [items, weather])
   const totalWears = items.reduce((sum, item) => sum + (item.wear_count || 0), 0)
   const mostWorn = [...items].sort((a, b) => (b.wear_count || 0) - (a.wear_count || 0))[0]
@@ -197,7 +197,7 @@ export default function TodayPage() {
         <section className="mb-8">
           <h2 className="mb-4 text-[22px] font-semibold tracking-[-0.02em]">Образ на сегодня</h2>
           <div className="overflow-hidden rounded-[14px] bg-[#f7f7f7]">
-            {loading ? <div className="h-64 animate-pulse bg-[#e6e1d8]" /> : heroOutfit ? <OutfitCollage items={heroOutfit.items} onExpand={() => openDetails(heroOutfit.name, heroOutfit.items)} /> : <div className="px-5 py-12 text-center text-sm text-[#81786d]">Собери первый образ — и он появится здесь.</div>}
+            {loading ? <div className="h-64 animate-pulse bg-[#e6e1d8]" /> : heroOutfit ? <OutfitCollage items={heroOutfit.items} onExpand={() => openDetails(heroOutfit.name, heroOutfit.items)} /> : <div className="px-5 py-12 text-center text-sm text-[#81786d]">{items.length ? 'Пока нет подходящих вещей для комфортного повседневного образа.' : 'Добавь вещи в гардероб — и здесь появится образ на день.'}</div>}
           </div>
           {heroOutfit && <div className="py-4"><h3 className="font-semibold">{heroOutfit.name}</h3>{(heroOutfit.occasion || heroOutfit.notes) && <p className="mt-1 line-clamp-2 text-sm leading-5 text-[#6a6a6a]">{heroOutfit.occasion || heroOutfit.notes}</p>}</div>}
           <div className="grid grid-cols-2 gap-2">

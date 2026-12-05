@@ -335,6 +335,43 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
   return varied
 }
 
+export function recommendDailyOutfit(items: Item[], apparentTemperature: number | null, rain = false): OutfitRecommendation | null {
+  const temperature = apparentTemperature ?? 12
+  const weather: Weather = temperature >= 26 ? 'Жарко' : temperature >= 18 ? 'Тепло' : temperature <= 5 ? 'Холодно' : 'Прохладно'
+  const freezing = temperature <= 0
+  const everyday = items.filter((item) => {
+    if (['Домашняя одежда', 'Купальник', 'Комплект'].includes(item.category)) return false
+    if (!['Повседневный', 'Деловой'].includes(item.style)) return false
+    if (inferredFormality(item) > 3) return false
+    const name = `${item.subcategory || ''} ${item.custom_name || ''} ${item.description || ''}`.toLowerCase()
+    if (/вечерн|коктейльн|пижам|домашн|трениров|волейбол|купальник/.test(name)) return false
+    if (!freezing) return true
+    if (item.category === 'Платье') return false
+    if (item.category === 'Низ') return !/юбк|шорт/.test(name) && inferredWarmth(item) >= 3
+    if (item.category === 'Обувь') return inferredWarmth(item) >= 4 && /ботинк|сапог|угг|дутик/.test(name)
+    if (item.category === 'Верхняя одежда') return inferredWarmth(item) >= 4
+    if (item.category === 'Верх') return !/жилет|без рукавов|майка/.test(name) && inferredWarmth(item) >= (temperature <= -5 ? 4 : 3)
+    if (item.category === 'Аксессуар') return /шарф|шапк|перчат|снуд/.test(name)
+    return true
+  })
+  const request: OutfitRequest = { occasion: 'На каждый день', weather, style: 'Повседневный', rain }
+  const originals = new Map(everyday.map((item) => [item.id, item]))
+  const dailyItems = everyday.map((item) => item.category === 'Верх' && item.layer_role === 'Второй слой' && isBulkyTop(item)
+    ? { ...item, layer_role: 'Самостоятельная вещь' }
+    : item)
+  const candidates = recommendOutfits(dailyItems, request, 12).filter(({ items: outfit }) => {
+    const categories = new Set(outfit.map((item) => item.category))
+    return categories.has('Обувь')
+      && (categories.has('Платье') || (categories.has('Верх') && categories.has('Низ')))
+      && (!freezing || categories.has('Верхняя одежда'))
+  })
+  if (!candidates.length) return null
+  const best = candidates.slice(0, Math.min(3, candidates.length))
+  const day = Number(moscowDate().slice(-2))
+  const chosen = best[day % best.length]
+  return { ...chosen, items: chosen.items.map((item) => originals.get(item.id) || item) }
+}
+
 function outfitKey(items: Item[]) {
   return items.map((item) => item.id).sort().join(':')
 }
