@@ -135,12 +135,12 @@ export default function PackingPage() {
           if (!data.daily) throw new Error('forecast')
           const max = Math.round(Math.max(...data.daily.temperature_2m_max)); const min = Math.round(Math.min(...data.daily.temperature_2m_min)); const rainChance = Math.max(...data.daily.precipitation_probability_max)
           setForecast(`${selectedCity.name}: ${min}…${max}°, вероятность дождя до ${rainChance}%`)
-          const average = (min + max) / 2; tripWeather = average >= 26 ? 'Жарко' : average >= 18 ? 'Тепло' : average <= 5 ? 'Холодно' : 'Прохладно'; tripRain = rainChance >= 40; setWeather(tripWeather); setRain(tripRain)
+          const average = (min + max) / 2; tripWeather = average >= 26 ? 'Жарко' : average >= 18 ? 'Тепло' : average < 0 ? 'Мороз' : average <= 5 ? 'Холодно' : 'Прохладно'; tripRain = rainChance >= 40; setWeather(tripWeather); setRain(tripRain)
       } catch { setForecast('Прогноз на эти даты пока недоступен') }
     }
     const selected = new Map<string, Item>()
     const add = (list: Item[]) => list.forEach((item) => selected.set(item.id, item))
-    const everydayOutfits = recommendOutfits(items, { occasion: 'Поездка', weather: tripWeather, style, rain: tripRain }, Math.min(days, 14))
+    const everydayOutfits = recommendOutfits(items, { occasion: 'На каждый день', weather: tripWeather, style, rain: tripRain }, Math.min(days, 14))
     const eveningOutfits = evenings > 0 ? recommendOutfits(items, { occasion: 'Праздник / на выход', weather: tripWeather, style: 'Нарядный', rain: tripRain }, evenings) : []
     add(everydayOutfits.flatMap((outfit) => outfit.items))
     add(eveningOutfits.flatMap((outfit) => outfit.items))
@@ -200,7 +200,7 @@ export default function PackingPage() {
     const current = packingOutfits[index]
     if (!current) return
     let next = current
-    current.items.forEach((item) => { next = replaceOutfitItem(items, next, item.id, { occasion: index < Math.min(days, 14) ? 'Поездка' : 'Праздник / на выход', weather, style: index < Math.min(days, 14) ? style : 'Нарядный' }) })
+      current.items.forEach((item) => { next = replaceOutfitItem(items, next, item.id, { occasion: index < Math.min(days, 14) ? 'На каждый день' : 'Праздник / на выход', weather, style: index < Math.min(days, 14) ? style : 'Нарядный' }) })
     const nextOutfits = packingOutfits.map((outfit, outfitIndex) => outfitIndex === index ? next : outfit)
     const stillUsed = new Set(nextOutfits.flatMap((outfit) => outfit.items.map((item) => item.id)))
     const replacedIds = new Set(current.items.filter((item) => !stillUsed.has(item.id)).map((item) => item.id))

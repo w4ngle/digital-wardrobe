@@ -1,29 +1,26 @@
 import { Item } from './supabase'
 import { moscowDate } from './date'
 
-export const OCCASIONS = ['На каждый день', 'Университет', 'Прогулка', 'По делам', 'Ресторан / свидание', 'Праздник / на выход', 'Деловое выступление', 'Поездка', 'Тренировка', 'Пляж / бассейн', 'Активный отдых'] as const
-export const OCCASION_DESCRIPTIONS: Record<Occasion, string> = {
+export const OCCASIONS = ['На каждый день', 'Университет', 'Ресторан / свидание', 'Праздник / на выход', 'Пляж / бассейн', 'Активный отдых'] as const
+export const OCCASION_DESCRIPTIONS: Record<typeof OCCASIONS[number], string> & Partial<Record<LegacyOccasion, string>> = {
   'На каждый день': 'Спокойный универсальный образ без строгого повода.',
   Университет: 'Удобно на несколько часов, уместно для занятий и дороги.',
-  Прогулка: 'Для парка, центра или долгой прогулки; важны удобство и погода.',
-  'По делам': 'Магазин, ПВЗ и короткие бытовые выходы — прежде всего практичность.',
   'Ресторан / свидание': 'Более собранный и красивый образ, но без обязательного дресс-кода.',
   'Праздник / на выход': 'Нарядный образ для события, вечеринки или особого вечера.',
-  'Деловое выступление': 'Максимально собранно и формально: конференция, доклад, важная встреча.',
-  Поездка: 'Удобный образ в дорогу и для обычного дня в путешествии.',
-  Тренировка: 'Только спортивные вещи или отмеченные как подходящие для тренировки.',
-  'Пляж / бассейн': 'Купальник и уместные пляжные дополнения без тёплых вещей.',
-  'Активный отдых': 'Много движения: удобство и практичность важнее нарядности.',
+  'Пляж / бассейн': 'Купальник и лёгкие дополнения.',
+  'Активный отдых': 'Удобство и практичность важнее нарядности.',
 }
-export const WEATHER = ['Жарко', 'Тепло', 'Прохладно', 'Холодно'] as const
+export const WEATHER = ['Жарко', 'Тепло', 'Прохладно', 'Холодно', 'Мороз'] as const
 export const WEATHER_DESCRIPTIONS: Record<Weather, string> = {
   Жарко: 'Выше 25° — самые лёгкие и дышащие вещи.',
   Тепло: 'Примерно 18–25° — без обязательного верхнего слоя.',
   Прохладно: 'Примерно 7–17° — может понадобиться один дополнительный слой.',
-  Холодно: 'Ниже 7° — обязательна подходящая верхняя одежда.',
+  Холодно: '0…+6° — нужна тёплая верхняя одежда.',
+  Мороз: 'Ниже 0° — нужны вещи для сильного мороза.',
 }
 
-export type Occasion = typeof OCCASIONS[number]
+type LegacyOccasion = 'Прогулка' | 'По делам' | 'Деловое выступление' | 'Поездка' | 'Тренировка'
+export type Occasion = typeof OCCASIONS[number] | LegacyOccasion
 export type Weather = typeof WEATHER[number]
 
 export type OutfitRequest = {
@@ -96,19 +93,19 @@ function learnedPreferences(preferences: OutfitPreferences) {
   }
 }
 
-const targetWarmth: Record<Weather, number> = { Жарко: 1, Тепло: 2, Прохладно: 3, Холодно: 5 }
+const targetWarmth: Record<Weather, number> = { Жарко: 1, Тепло: 2, Прохладно: 3, Холодно: 4, Мороз: 5 }
 const targetFormality: Record<Occasion, number> = {
   'На каждый день': 2,
   Университет: 3,
-  Прогулка: 2,
-  'По делам': 1,
   'Ресторан / свидание': 4,
   'Праздник / на выход': 5,
+  'Пляж / бассейн': 1,
+  'Активный отдых': 1,
+  Прогулка: 2,
+  'По делам': 1,
   'Деловое выступление': 5,
   Поездка: 2,
   Тренировка: 1,
-  'Пляж / бассейн': 1,
-  'Активный отдых': 1,
 }
 const neutralColors = ['бел', 'черн', 'сер', 'беж', 'корич', 'молоч', 'джинс', 'темно-син']
 const colorPairs = [['син', 'беж'], ['голуб', 'корич'], ['зелен', 'беж'], ['бордов', 'сер'], ['красн', 'черн']]
@@ -165,6 +162,14 @@ function isNonBasicDress(item: Item) {
     || /вечерн|коктейльн|атлас|кружев|цветоч|принт|пайет|блёст/.test(name)
 }
 
+function isFrostReady(item: Item) {
+  const name = `${item.subcategory || ''} ${item.custom_name || ''} ${item.description || ''}`.toLowerCase()
+  return item.ai_meta?.frost_suitable === true
+    || (item.category === 'Верхняя одежда' && (item.warmth || 0) >= 5 && /пуховик|зимн|парка/.test(name))
+    || (item.category === 'Обувь' && (item.warmth || 0) >= 5 && /сапог|ботинк|угг|дутик/.test(name))
+    || (item.category === 'Аксессуар' && /шарф|шапк|перчат|снуд/.test(name) && (item.warmth || 0) >= 4)
+}
+
 function itemScore(item: Item, request: OutfitRequest, preferences: OutfitPreferences = {}) {
   const learned = learnedPreferences(preferences)
   const style = item.style === request.style ? 4 : item.style === 'Повседневный' ? 1 : 0
@@ -216,8 +221,8 @@ function itemIdentity(item: Item) {
 export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 3, preferences: OutfitPreferences = {}): OutfitRecommendation[] {
   const today = moscowDate()
   const allowsSports = request.occasion === 'Тренировка' || request.occasion === 'Активный отдых'
-  const everydayOccasion = ['На каждый день', 'Университет', 'Прогулка', 'По делам', 'Поездка'].includes(request.occasion)
-  const availableItems = items.filter((item) => (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < today) && (!everydayOccasion || !isNonBasicDress(item)) && (allowsSports || item.style !== 'Спортивный' || (request.occasion === 'Пляж / бассейн' && item.category === 'Купальник')))
+  const everydayOccasion = ['На каждый день', 'Университет', 'Прогулка', 'Поездка'].includes(request.occasion)
+  const availableItems = items.filter((item) => (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < today) && (!everydayOccasion || !isNonBasicDress(item)) && (request.weather !== 'Мороз' || isFrostReady(item) || !['Верхняя одежда', 'Обувь', 'Аксессуар'].includes(item.category)) && (allowsSports || item.style !== 'Спортивный' || (request.occasion === 'Пляж / бассейн' && item.category === 'Купальник')))
   const byCategory = (category: string) => {
     const ranked = availableItems
     .filter((item) => item.category === category)
@@ -239,7 +244,7 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
   const outerwearItems = byCategory('Верхняя одежда').filter((item) => !isTraining || suitableForTraining(item))
   const outerwear: Array<Item | null> = isBeach || request.weather === 'Жарко' || request.weather === 'Тепло'
     ? [null]
-    : outerwearItems.length > 0 ? outerwearItems : [null]
+    : outerwearItems.length > 0 ? outerwearItems.filter((item) => request.weather !== 'Мороз' || isFrostReady(item)) : [null]
   const secondLayers: Array<Item | null> = isBeach
     ? [null, ...byCategory('Верх').filter((item) => item.subcategory === 'Пляжная накидка').slice(0, 2)]
     : request.weather === 'Жарко' || request.weather === 'Тепло' ? [null] : [null, ...byCategory('Верх').filter((item) => item.layer_role === 'Второй слой' && (!isTraining || suitableForTraining(item))).slice(0, 2)]
@@ -268,7 +273,7 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
             const itemTotal = scoredItems.reduce((sum, item) => sum + itemScore(item, request, preferences), 0) / scoredItems.length * 3
               + (outfit.length - scoredItems.length) * 0.25
             const colors = core.length > 1 ? colorScore(core[0].color, core[1].color) : 2
-            const coldLayerPenalty = request.weather === 'Холодно' && !layer ? -5 : 0
+            const coldLayerPenalty = ['Холодно', 'Мороз'].includes(request.weather) && !layer ? -5 : 0
             const rainPenalty = request.rain && !outfit.some((item) => item.rain_safe) ? -5 : 0
             const printPenalty = outfit.filter((item) => item.pattern && item.pattern !== 'Однотонная').length > 1 ? -3 : 0
             const weights = learnedPreferences(preferences).featureWeights
@@ -366,7 +371,7 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
 
 export function recommendDailyOutfit(items: Item[], apparentTemperature: number | null, rain = false): OutfitRecommendation | null {
   const temperature = apparentTemperature ?? 12
-  const weather: Weather = temperature >= 26 ? 'Жарко' : temperature >= 18 ? 'Тепло' : temperature <= 5 ? 'Холодно' : 'Прохладно'
+  const weather: Weather = temperature >= 26 ? 'Жарко' : temperature >= 18 ? 'Тепло' : temperature < 0 ? 'Мороз' : temperature <= 5 ? 'Холодно' : 'Прохладно'
   const freezing = temperature <= 0
   const everyday = items.filter((item) => {
     if (['Домашняя одежда', 'Купальник', 'Комплект'].includes(item.category)) return false
