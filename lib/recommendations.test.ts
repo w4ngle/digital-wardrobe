@@ -132,10 +132,10 @@ describe('recommendOutfits', () => {
     expect(new Set(baseKeys).size).toBe(results.length)
   })
 
-  it('does not fill every everyday variant with dresses when separates are available', () => {
+  it('excludes dresses from everyday variants when separates are available', () => {
     const results = recommendOutfits([
-      { ...item('dress-1', 'Платье', 'зелёный'), custom_name: 'Повседневное платье 1' },
-      { ...item('dress-2', 'Платье', 'синий'), custom_name: 'Повседневное платье 2' },
+      { ...item('dress-1', 'Платье', 'зелёный', 'Нарядный'), custom_name: 'Красивое платье 1', formality: 5, pattern: 'Цветочный принт' },
+      { ...item('dress-2', 'Платье', 'синий', 'Нарядный'), custom_name: 'Красивое платье 2', formality: 5, pattern: 'Атласная фактура' },
       { ...item('top-1', 'Верх', 'белый'), custom_name: 'Базовая рубашка' },
       { ...item('top-2', 'Верх', 'серый'), custom_name: 'Базовый джемпер' },
       { ...item('bottom-1', 'Низ', 'чёрный'), custom_name: 'Прямые брюки' },
@@ -143,7 +143,7 @@ describe('recommendOutfits', () => {
       item('shoes-1', 'Обувь', 'чёрный'), item('shoes-2', 'Обувь', 'белый'),
     ], { occasion: 'Прогулка', weather: 'Холодно', style: 'Повседневный' }, 3)
 
-    expect(results.some((result) => result.items.some((candidate) => candidate.category === 'Платье'))).toBe(true)
+    expect(results.some((result) => result.items.some((candidate) => candidate.category === 'Платье'))).toBe(false)
     expect(results.some((result) => result.items.some((candidate) => candidate.category === 'Верх') && result.items.some((candidate) => candidate.category === 'Низ'))).toBe(true)
   })
 

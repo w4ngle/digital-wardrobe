@@ -156,6 +156,15 @@ function inferredFormality(item: Item) {
   return 2
 }
 
+function isNonBasicDress(item: Item) {
+  if (item.category !== 'Платье') return false
+  const name = `${item.subcategory || ''} ${item.custom_name || ''} ${item.description || ''}`.toLowerCase()
+  return item.style === 'Нарядный'
+    || (item.formality || 0) >= 4
+    || Boolean(item.pattern && item.pattern !== 'Однотонная')
+    || /вечерн|коктейльн|атлас|кружев|цветоч|принт|пайет|блёст/.test(name)
+}
+
 function itemScore(item: Item, request: OutfitRequest, preferences: OutfitPreferences = {}) {
   const learned = learnedPreferences(preferences)
   const style = item.style === request.style ? 4 : item.style === 'Повседневный' ? 1 : 0
@@ -207,7 +216,8 @@ function itemIdentity(item: Item) {
 export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 3, preferences: OutfitPreferences = {}): OutfitRecommendation[] {
   const today = moscowDate()
   const allowsSports = request.occasion === 'Тренировка' || request.occasion === 'Активный отдых'
-  const availableItems = items.filter((item) => (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < today) && (allowsSports || item.style !== 'Спортивный' || (request.occasion === 'Пляж / бассейн' && item.category === 'Купальник')))
+  const everydayOccasion = ['На каждый день', 'Университет', 'Прогулка', 'По делам', 'Поездка'].includes(request.occasion)
+  const availableItems = items.filter((item) => (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < today) && (!everydayOccasion || !isNonBasicDress(item)) && (allowsSports || item.style !== 'Спортивный' || (request.occasion === 'Пляж / бассейн' && item.category === 'Купальник')))
   const byCategory = (category: string) => {
     const ranked = availableItems
     .filter((item) => item.category === category)
