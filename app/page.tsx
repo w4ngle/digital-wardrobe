@@ -206,7 +206,7 @@ export default function Home() {
 
         {!loading && demoItems.length > 0 && <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-[#e5ece7] px-4 py-3 text-xs text-[#52635a]"><span>Демо-гардероб: {demoItems.length} вещей для знакомства с приложением</span><button type="button" onClick={handleClearDemo} className="shrink-0 font-semibold underline">Очистить</button></div>}
 
-        <button type="button" onClick={() => { setFavoritesOnly((value) => !value); setVisibleCount(30) }} aria-pressed={favoritesOnly} className={`mb-7 rounded-full px-4 py-2.5 text-xs font-medium tracking-wide transition ${favoritesOnly ? 'bg-[#1f422f] text-white' : 'border border-[#ddd7cc] bg-[#faf8f4]'}`}>♡ Избранное</button>
+        <button type="button" onClick={() => { setFavoritesOnly((value) => !value); setVisibleCount(30) }} aria-pressed={favoritesOnly} className={`mb-7 min-h-11 rounded-full px-4 py-2.5 text-sm font-semibold transition ${favoritesOnly ? 'bg-[#1f422f] text-white' : 'border border-[#cac8bc] bg-transparent text-[#5b6056]'}`}>♡ Избранное</button>
 
         <ItemFilters
           category={filterCategory}
@@ -218,8 +218,8 @@ export default function Home() {
           onReset={handleResetFilters}
         />
         <div className="mb-8 grid grid-cols-2 gap-3">
-          <label className="text-xs uppercase tracking-[0.12em] text-[#777a6e]">Цвет<select value={filterColor} onChange={(event) => { setFilterColor(event.target.value); setVisibleCount(30) }} className="mt-2 min-h-11 w-full rounded-none border border-[#cac8bc] bg-transparent px-3 text-sm text-[#262821]"><option value="">Все цвета</option>{[...new Set(items.map((item) => item.color))].sort().map((color) => <option key={color}>{color}</option>)}</select></label>
-          <label className="text-xs uppercase tracking-[0.12em] text-[#777a6e]">Статус<select value={filterStatus} onChange={(event) => { setFilterStatus(event.target.value); setVisibleCount(30) }} className="mt-2 min-h-11 w-full rounded-none border border-[#cac8bc] bg-transparent px-3 text-sm text-[#262821]"><option value="">Все статусы</option><option value="available">Доступна</option><option value="laundry">В стирке</option><option value="unavailable">Недоступна</option></select></label>
+          <label className="text-sm font-medium text-[#5b6056]">Цвет<select value={filterColor} onChange={(event) => { setFilterColor(event.target.value); setVisibleCount(30) }} className="mt-2 min-h-11 w-full rounded-xl border border-[#cac8bc] bg-transparent px-3 text-sm font-medium text-[#262821]"><option value="">Все цвета</option>{[...new Set(items.map((item) => item.color))].sort().map((color) => <option key={color}>{color}</option>)}</select></label>
+          <label className="text-sm font-medium text-[#5b6056]">Статус<select value={filterStatus} onChange={(event) => { setFilterStatus(event.target.value); setVisibleCount(30) }} className="mt-2 min-h-11 w-full rounded-xl border border-[#cac8bc] bg-transparent px-3 text-sm font-medium text-[#262821]"><option value="">Все статусы</option><option value="available">Доступна</option><option value="laundry">В стирке</option><option value="unavailable">Недоступна</option></select></label>
         </div>
 
         {loading ? (
