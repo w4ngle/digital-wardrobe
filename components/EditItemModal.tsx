@@ -38,6 +38,9 @@ export default function EditItemModal({ item, onSave, onClose }: EditItemModalPr
   const [loading, setLoading] = useState(false)
   const [removingBackground, setRemovingBackground] = useState(false)
   const [backgroundProgress, setBackgroundProgress] = useState(0)
+  const [processingPhoto, setProcessingPhoto] = useState(false)
+  const [error, setError] = useState('')
+  const busy = loading || processingPhoto || removingBackground
 
   useEffect(() => () => {
     if (photoPreview?.startsWith('blob:')) URL.revokeObjectURL(photoPreview)
@@ -46,6 +49,8 @@ export default function EditItemModal({ item, onSave, onClose }: EditItemModalPr
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
+      setError('')
+      setProcessingPhoto(true)
       try {
         const compressed = await compressImage(file)
         setPhotoFile(compressed)
@@ -53,12 +58,17 @@ export default function EditItemModal({ item, onSave, onClose }: EditItemModalPr
       } catch {
         setPhotoFile(file)
         setPhotoPreview(URL.createObjectURL(file))
+        setError('Не удалось уменьшить фото. Будет использован оригинал.')
+      } finally {
+        setProcessingPhoto(false)
+        e.target.value = ''
       }
     }
   }
 
   const handleRemoveBackground = async () => {
-    if (!photoFile) return
+    if (!photoFile || busy) return
+    setError('')
     setRemovingBackground(true)
     try {
       const processed = await removeImageBackground(photoFile, setBackgroundProgress)
@@ -66,7 +76,7 @@ export default function EditItemModal({ item, onSave, onClose }: EditItemModalPr
       setPhotoPreview(URL.createObjectURL(processed))
     } catch (error) {
       console.error('Ошибка удаления фона:', error)
-      alert('Не удалось убрать фон. Можно сохранить исходное фото.')
+      setError('Не удалось убрать фон. Можно сохранить исходное фото.')
     } finally {
       setRemovingBackground(false)
       setBackgroundProgress(0)
@@ -75,9 +85,11 @@ export default function EditItemModal({ item, onSave, onClose }: EditItemModalPr
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (busy) return
+    setError('')
     setLoading(true)
     try {
-      let photoUrl = item.photo_url
+      let photoUrl = photoPreview ? item.photo_url : null
       if (photoFile) {
         photoUrl = await uploadPhoto(photoFile)
       }
@@ -92,19 +104,20 @@ export default function EditItemModal({ item, onSave, onClose }: EditItemModalPr
       onClose()
     } catch (error) {
       console.error('Ошибка редактирования:', error)
-      alert('Не удалось сохранить изменения')
+      setError('Не удалось сохранить изменения. Проверьте соединение и попробуйте снова.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#14231b]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-[#fffaf2] sm:rounded-[28px]" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#14231b]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => { if (!busy) onClose() }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="edit-item-title" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-[#fffaf2] sm:rounded-[28px]" onClick={e => e.stopPropagation()}>
         <div className="p-6">
-          <div className="mb-5 flex items-center justify-between"><h2 className="text-2xl font-bold text-[#1e3026]">Редактировать вещь</h2><button type="button" onClick={onClose} className="rounded-full p-2 text-[#6f1820]" aria-label="Закрыть"><X size={22} aria-hidden /></button></div>
+          <div className="mb-5 flex items-center justify-between"><h2 id="edit-item-title" className="text-2xl font-bold text-[#1e3026]">Редактировать вещь</h2><button type="button" onClick={onClose} disabled={busy} className="rounded-full p-2 text-[#6f1820] disabled:opacity-50" aria-label="Закрыть"><X size={22} aria-hidden /></button></div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} aria-busy={busy} className="space-y-4">
+            {error && <p role="alert" className="rounded-xl bg-[#f7e5e3] p-3 text-sm text-[#6f1820]">{error}</p>}
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#1e3026]">Фото</label>
               {photoPreview && (
@@ -113,10 +126,13 @@ export default function EditItemModal({ item, onSave, onClose }: EditItemModalPr
                 </div>
               )}
               <div className="grid grid-cols-2 gap-2">
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1f422f] px-3 py-3 text-sm font-semibold text-white"><Camera size={18} aria-hidden />Сделать<input type="file" accept="image/*" capture="environment" onChange={handleFileChange} className="sr-only" /></label>
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#cfc2b2] px-3 py-3 text-sm font-semibold text-[#1f422f]"><ImageSquare size={18} aria-hidden />Из галереи<input type="file" accept="image/*" onChange={handleFileChange} className="sr-only" /></label>
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1f422f] px-3 py-3 text-center text-sm font-semibold text-white"><Camera size={18} aria-hidden />Сделать фото<input type="file" accept="image/*" capture="environment" onChange={handleFileChange} disabled={busy} className="sr-only" /></label>
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#cfc2b2] px-3 py-3 text-center text-sm font-semibold text-[#1f422f]"><ImageSquare size={18} aria-hidden />Из галереи<input type="file" accept="image/*" onChange={handleFileChange} disabled={busy} className="sr-only" /></label>
               </div>
-              {photoFile && <button type="button" onClick={handleRemoveBackground} disabled={removingBackground} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-2.5 text-sm font-semibold text-[#1f422f] disabled:opacity-50">{removingBackground ? `Подготавливаю${backgroundProgress ? ` ${Math.round(backgroundProgress * 100)}%` : '…'}` : 'Убрать фон'}</button>}
+              {photoPreview && <button type="button" onClick={() => { setPhotoFile(null); setPhotoPreview(null); setError('') }} disabled={busy} className="mt-2 rounded-xl border border-[#cfc2b2] px-3 py-3 text-sm font-semibold text-[#1f422f] disabled:opacity-50">Убрать фото</button>}
+              {!photoPreview && <p className="mt-2 text-sm text-[#685f55]">Можно сохранить вещь без фото.</p>}
+              {processingPhoto && <p role="status" className="mt-2 text-sm">Подготавливаю фото…</p>}
+              {photoFile && <button type="button" onClick={handleRemoveBackground} disabled={busy} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-2.5 text-sm font-semibold text-[#1f422f] disabled:opacity-50">{removingBackground ? `Подготавливаю${backgroundProgress ? ` ${Math.round(backgroundProgress * 100)}%` : '…'}` : 'Убрать фон'}</button>}
             </div>
 
             <div>
@@ -196,14 +212,15 @@ export default function EditItemModal({ item, onSave, onClose }: EditItemModalPr
             <div className="flex gap-3 pt-2">
               <button
                 type="submit"
-                disabled={loading}
+                disabled={busy}
                 className="flex-1 rounded-xl bg-[#6f1820] px-4 py-3 font-semibold text-white transition disabled:opacity-40"
               >
-                {loading ? 'Сохранение...' : 'Сохранить'}
+                {loading ? (photoFile ? 'Загружаю и сохраняю…' : 'Сохраняю…') : 'Сохранить'}
               </button>
               <button
                 type="button"
                 onClick={onClose}
+                disabled={busy}
                 className="rounded-xl border border-[#cfc2b2] px-4 py-3 font-semibold text-[#685f55] transition"
               >
                 Отмена

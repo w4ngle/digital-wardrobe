@@ -18,6 +18,7 @@ export default function OutfitsPage() {
   const [name, setName] = useState('')
   const [occasion, setOccasion] = useState('')
   const [notes, setNotes] = useState('')
+  const [plannedFor, setPlannedFor] = useState('')
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([])
   const [role, setRole] = useState<'owner' | 'partner'>('owner')
   const [authorName, setAuthorName] = useState('')
@@ -65,7 +66,7 @@ export default function OutfitsPage() {
 
   function closeForm() {
     if (formDirty && !confirm('Закрыть без сохранения изменений?')) return
-    setShowForm(false); setEditingId(null); setSelectedItemIds([]); setName(''); setOccasion(''); setNotes('')
+    setShowForm(false); setEditingId(null); setSelectedItemIds([]); setName(''); setOccasion(''); setNotes(''); setPlannedFor('')
   }
 
   function toggleItem(id: string) {
@@ -85,11 +86,12 @@ export default function OutfitsPage() {
     try {
       const saved = editingId
         ? await editOutfit(editingId, { name, occasion: occasion.trim() || null, notes: notes.trim() || null, itemIds: selectedItemIds })
-        : await createOutfit({ name, occasion: occasion.trim() || null, notes: notes.trim() || null, suggested_by_name: role === 'partner' ? authorName.trim() : null, partner_message: role === 'partner' ? partnerMessage.trim() || null : null }, selectedItemIds)
+        : await createOutfit({ name, occasion: occasion.trim() || null, notes: notes.trim() || null, planned_for: plannedFor || null, suggested_by_name: role === 'partner' ? authorName.trim() : null, partner_message: role === 'partner' ? partnerMessage.trim() || null : null }, selectedItemIds)
       if (saved.notification_warning) alert(saved.notification_warning)
       setName('')
       setOccasion('')
       setNotes('')
+      setPlannedFor('')
       setPartnerMessage('')
       setEditingId(null)
       setSelectedItemIds([])
@@ -135,7 +137,7 @@ export default function OutfitsPage() {
         <header className="mb-7 flex items-start justify-between gap-4">
           <div>
             <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#817b70]">Мои сочетания</p>
-            <h1 className="text-4xl font-bold leading-none tracking-[-0.04em]">Образы</h1>
+            <h1 className="font-serif text-5xl font-normal leading-none tracking-[-0.05em] sm:text-6xl">Образы</h1>
             <p className="mt-2 text-sm text-[#817b70]">{loading ? 'Загружаем…' : `${visibleOutfits.length} сохранено`}</p>
           </div>
           <button onClick={() => showForm ? closeForm() : setShowForm(true)} className="rounded-full bg-[#1f422f] px-4 py-3 text-sm font-medium text-white shadow-sm active:scale-95">
@@ -154,6 +156,7 @@ export default function OutfitsPage() {
                 <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder="Название образа" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#65786d]" />
                 <input value={occasion} onChange={(e) => setOccasion(e.target.value)} maxLength={100} placeholder="Куда пойдёте?" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#65786d]" />
                 <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} placeholder="Записка к образу" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#65786d]" />
+                {!editingId && role === 'owner' && <label className="block text-xs font-medium text-[#686258]">Дата для календаря<input type="date" min={moscowDate()} value={plannedFor} onChange={(event) => setPlannedFor(event.target.value)} className="mt-1 block w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /></label>}
                 {role === 'partner' && <><input value={authorName} onChange={(e) => setAuthorName(e.target.value)} required maxLength={60} placeholder="Твоё имя" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /><input value={partnerMessage} onChange={(e) => setPartnerMessage(e.target.value)} maxLength={300} placeholder="Короткое сообщение" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /></>}
                 <p className="text-xs text-[#817b70]">Выбрано: {selectedItems.length}</p>
               </div>

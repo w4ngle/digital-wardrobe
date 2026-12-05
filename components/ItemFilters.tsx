@@ -24,13 +24,13 @@ export default function ItemFilters({
   const hasFilters = category || season || style
 
   return (
-    <section className="mb-7">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-[#454139]">Категории</h2>
+    <section className="mb-8">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="font-serif text-2xl font-normal text-[#262821]">Категории</h2>
         {hasFilters && (
           <button
             onClick={onReset}
-            className="text-xs font-medium text-[#65786d]"
+            className="text-xs font-medium underline underline-offset-4 text-[#526050]"
           >
             Сбросить
           </button>
@@ -42,8 +42,8 @@ export default function ItemFilters({
           <button
             key={cat || 'all'}
             onClick={() => onCategoryChange(cat)}
-            className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition ${
-              category === cat ? 'bg-[#26372f] text-white' : 'border border-[#ddd7cc] bg-[#faf8f4] text-[#686258]'
+            className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-medium transition ${
+              category === cat ? 'bg-[#303b2f] text-white' : 'border border-[#cac8bc] bg-transparent text-[#5b6056] hover:border-[#303b2f]'
             }`}
           >
             {cat || 'Все вещи'}
@@ -57,7 +57,7 @@ export default function ItemFilters({
           <select
             value={season}
             onChange={(e) => onSeasonChange(e.target.value)}
-            className="w-full appearance-none rounded-xl border border-[#ddd7cc] bg-[#faf8f4] px-3 py-2.5 text-xs text-[#5e594f]"
+            className="w-full appearance-none rounded-none border border-[#cac8bc] bg-transparent px-3 py-3 text-sm text-[#363a32]"
           >
             <option value="">Любой сезон</option>
             {SEASONS.map((s) => (
@@ -73,7 +73,7 @@ export default function ItemFilters({
           <select
             value={style}
             onChange={(e) => onStyleChange(e.target.value)}
-            className="w-full appearance-none rounded-xl border border-[#ddd7cc] bg-[#faf8f4] px-3 py-2.5 text-xs text-[#5e594f]"
+            className="w-full appearance-none rounded-none border border-[#cac8bc] bg-transparent px-3 py-3 text-sm text-[#363a32]"
           >
             <option value="">Любой стиль</option>
             {STYLES.map((st) => (

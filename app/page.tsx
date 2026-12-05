@@ -17,6 +17,8 @@ export default function Home() {
   const [filterCategory, setFilterCategory] = useState('')
   const [filterSeason, setFilterSeason] = useState('')
   const [filterStyle, setFilterStyle] = useState('')
+  const [filterColor, setFilterColor] = useState('')
+  const [filterStatus, setFilterStatus] = useState('')
   const [editingItem, setEditingItem] = useState<Item | null>(null)
   const [visibleCount, setVisibleCount] = useState(30)
   const [favoritesOnly, setFavoritesOnly] = useState(false)
@@ -74,6 +76,8 @@ export default function Home() {
     setFilterCategory('')
     setFilterSeason('')
     setFilterStyle('')
+    setFilterColor('')
+    setFilterStatus('')
     setVisibleCount(30)
   }
 
@@ -147,6 +151,8 @@ export default function Home() {
     if (filterCategory && item.category !== filterCategory) return false
     if (filterSeason && item.season !== filterSeason) return false
     if (filterStyle && item.style !== filterStyle) return false
+    if (filterColor && item.color !== filterColor) return false
+    if (filterStatus && (item.availability || 'available') !== filterStatus) return false
     if (favoritesOnly && !item.is_favorite) return false
     return true
   }).filter((item, index, all) => all.findIndex((candidate) => (candidate.photo_url?.split('?')[0] || candidate.id) === (item.photo_url?.split('?')[0] || item.id)) === index)
@@ -163,17 +169,17 @@ export default function Home() {
   }, [filteredItems.length, visibleCount])
 
   return (
-    <main className="min-h-screen bg-[#f6f0e6] text-[#1e3026]">
-      <div className="mx-auto max-w-6xl px-4 pb-32 pt-[max(24px,env(safe-area-inset-top))] sm:px-6">
-        <header className="mb-7 flex items-start justify-between gap-4">
+    <main className="min-h-screen bg-[#f7f5f0] text-[#262821]">
+      <div className="mx-auto max-w-7xl px-5 pb-32 pt-[max(32px,env(safe-area-inset-top))] sm:px-8 lg:px-12">
+        <header className="mb-10 flex items-end justify-between gap-4 border-b border-[#cac8bc] pb-7 sm:mb-14 sm:pb-10">
           <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#817b70]">
+            <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.3em] text-[#777a6e]">
               Личный гардероб
             </p>
-            <h1 className="text-4xl font-bold leading-none tracking-[-0.04em] text-[#1e3026] sm:text-5xl">
+            <h1 className="font-serif text-5xl font-normal leading-none tracking-[-0.055em] text-[#262821] sm:text-7xl">
               Гардероб
             </h1>
-            <p className="mt-2 text-sm text-[#817b70]">
+            <p className="mt-4 text-sm text-[#777a6e]">
               {loading ? 'Загружаем вещи…' : `${items.length} ${items.length === 1 ? 'вещь' : items.length > 1 && items.length < 5 ? 'вещи' : 'вещей'}`}
             </p>
           </div>
@@ -181,7 +187,7 @@ export default function Home() {
           {!showForm && (
             <button
               onClick={() => setShowForm(true)}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1f422f] text-white shadow-sm transition active:scale-95"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#303b2f] bg-[#303b2f] text-white transition hover:bg-[#445640] active:scale-95"
               aria-label="Добавить вещь"
             >
               <Plus size={22} aria-hidden />
@@ -200,7 +206,7 @@ export default function Home() {
 
         {!loading && demoItems.length > 0 && <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-[#e5ece7] px-4 py-3 text-xs text-[#52635a]"><span>Демо-гардероб: {demoItems.length} вещей для знакомства с приложением</span><button type="button" onClick={handleClearDemo} className="shrink-0 font-semibold underline">Очистить</button></div>}
 
-        <button type="button" onClick={() => { setFavoritesOnly((value) => !value); setVisibleCount(30) }} aria-pressed={favoritesOnly} className={`mb-4 rounded-full px-4 py-2 text-xs font-semibold ${favoritesOnly ? 'bg-[#1f422f] text-white' : 'border border-[#ddd7cc] bg-[#faf8f4]'}`}>♡ Избранное</button>
+        <button type="button" onClick={() => { setFavoritesOnly((value) => !value); setVisibleCount(30) }} aria-pressed={favoritesOnly} className={`mb-7 rounded-full px-4 py-2.5 text-xs font-medium tracking-wide transition ${favoritesOnly ? 'bg-[#1f422f] text-white' : 'border border-[#ddd7cc] bg-[#faf8f4]'}`}>♡ Избранное</button>
 
         <ItemFilters
           category={filterCategory}
@@ -211,6 +217,10 @@ export default function Home() {
           onStyleChange={(value) => { setFilterStyle(value); setVisibleCount(30) }}
           onReset={handleResetFilters}
         />
+        <div className="mb-8 grid grid-cols-2 gap-3">
+          <label className="text-xs uppercase tracking-[0.12em] text-[#777a6e]">Цвет<select value={filterColor} onChange={(event) => { setFilterColor(event.target.value); setVisibleCount(30) }} className="mt-2 min-h-11 w-full rounded-none border border-[#cac8bc] bg-transparent px-3 text-sm text-[#262821]"><option value="">Все цвета</option>{[...new Set(items.map((item) => item.color))].sort().map((color) => <option key={color}>{color}</option>)}</select></label>
+          <label className="text-xs uppercase tracking-[0.12em] text-[#777a6e]">Статус<select value={filterStatus} onChange={(event) => { setFilterStatus(event.target.value); setVisibleCount(30) }} className="mt-2 min-h-11 w-full rounded-none border border-[#cac8bc] bg-transparent px-3 text-sm text-[#262821]"><option value="">Все статусы</option><option value="available">Доступна</option><option value="laundry">В стирке</option><option value="unavailable">Недоступна</option></select></label>
+        </div>
 
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
@@ -229,7 +239,7 @@ export default function Home() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-7">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-9 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
             {visibleItems.map((item) => (
               <ItemCard
                 key={item.id}

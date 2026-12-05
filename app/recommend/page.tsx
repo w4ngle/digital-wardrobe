@@ -32,6 +32,8 @@ export default function RecommendPage() {
   const [results, setResults] = useState<OutfitRecommendation[]>([])
   const [loading, setLoading] = useState(true)
   const [saved, setSaved] = useState<number | null>(null)
+  const [saveDate, setSaveDate] = useState('')
+  const [savingIndex, setSavingIndex] = useState<number | null>(null)
   const [locked, setLocked] = useState<Record<number, string[]>>({})
   const [rated, setRated] = useState<Record<number, -1 | 1>>({})
   const [ratingPending, setRatingPending] = useState<number | null>(null)
@@ -174,11 +176,15 @@ export default function RecommendPage() {
   }
 
   async function handleSave(result: OutfitRecommendation, index: number) {
+    if (savingIndex !== null) return
+    setSavingIndex(index)
     try {
-      await createOutfit({ name: `${occasion} · ${style}`, occasion, notes: result.reason }, result.items.map((item) => item.id))
+      await createOutfit({ name: `${occasion} · ${style}`, occasion, notes: result.reason, planned_for: saveDate || null }, result.items.map((item) => item.id))
       setSaved(index)
     } catch {
       alert('Не удалось сохранить образ')
+    } finally {
+      setSavingIndex(null)
     }
   }
 
@@ -187,7 +193,7 @@ export default function RecommendPage() {
       <div className="mx-auto max-w-3xl px-4 pb-32 pt-[max(24px,env(safe-area-inset-top))] sm:px-6">
         <header className="mb-7">
           <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#81786d]">Личный стилист</p>
-          <h1 className="text-4xl font-bold leading-none tracking-[-0.04em]">Что надеть?</h1>
+          <h1 className="font-serif text-5xl font-normal leading-none tracking-[-0.05em] sm:text-6xl">Что надеть?</h1>
           <p className="mt-2 text-sm text-[#817b70]">Подберём сочетание по погоде, стилю и поводу</p>
         </header>
 
@@ -207,6 +213,7 @@ export default function RecommendPage() {
           </div>
         )}
 
+        {results.length > 0 && <div className="mt-8 border-t border-[#cfc5b7] pt-5"><p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#81786d]">Редакция вашего гардероба</p><h2 className="mt-2 font-serif text-3xl">Готовые сочетания</h2></div>}
         <div className="mt-7 grid gap-5 sm:grid-cols-2">
           {results.map((result, index) => (
             <article key={result.items.map((item) => item.id).join(':')} className="overflow-hidden rounded-[24px] bg-[#faf8f4] shadow-[0_8px_24px_rgba(41,37,31,0.07)]">
@@ -230,8 +237,11 @@ export default function RecommendPage() {
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#65786d]">Вариант {index + 1}</p>
                 <p className="mt-2 text-sm leading-6 text-[#686258]">{result.reason}</p>
                 <button type="button" onClick={() => refreshUnlocked(index)} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#d8d1c6] bg-white px-4 py-3 text-sm font-semibold text-[#3f4f46]"><ArrowsClockwise size={17} />Обновить незакреплённые</button>
-                <button type="button" onClick={() => handleSave(result, index)} disabled={saved === index} className="mt-2 w-full rounded-xl bg-[#ece7dd] px-4 py-3 text-sm font-semibold text-[#3f4f46] disabled:bg-[#dfe9e2]">
-                  {saved === index ? '✓ Сохранено' : 'Сохранить образ'}
+                <label className="mt-4 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#686258]">Дата для календаря
+                  <input type="date" min={moscowDate()} value={saveDate} onChange={(event) => setSaveDate(event.target.value)} className="mt-2 block w-full rounded-xl border border-[#d8d1c6] bg-white px-3 py-3 text-sm font-normal normal-case tracking-normal" />
+                </label>
+                <button type="button" onClick={() => handleSave(result, index)} disabled={saved === index || savingIndex !== null} className="mt-2 w-full rounded-xl bg-[#26372f] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">
+                  {saved === index ? '✓ Сохранено' : savingIndex === index ? 'Сохраняем…' : saveDate ? 'Сохранить в календарь' : 'Сохранить образ'}
                 </button>
                 <div className="mt-3 rounded-2xl bg-[#f3ede4] p-3">
                   <p className="mb-2 text-center text-xs font-semibold text-[#686258]">Оценить образ для будущих подборок</p>

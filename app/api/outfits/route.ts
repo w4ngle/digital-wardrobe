@@ -11,6 +11,7 @@ const OutfitInput = z.object({
     name: z.string().trim().min(1).max(100),
     occasion: z.string().trim().max(100).nullable(),
     notes: z.string().trim().max(500).nullable(),
+    planned_for: z.iso.date().nullable().optional(),
     rating: z.union([z.literal(-1), z.literal(1)]).nullable().optional(),
     feedback_reasons: z.preprocess((value) => value ?? [], z.array(z.string().trim().min(1).max(80)).max(6)),
     suggested_by_name: z.string().trim().min(1).max(60).nullable().optional(),

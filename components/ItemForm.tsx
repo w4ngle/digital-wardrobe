@@ -59,13 +59,17 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
   const [backgroundProgress, setBackgroundProgress] = useState(0)
   const [analyzing, setAnalyzing] = useState(false)
   const [aiMeta, setAiMeta] = useState<Record<string, unknown> | null>(null)
+  const [error, setError] = useState('')
+  const [processingPhoto, setProcessingPhoto] = useState(false)
+  const busy = loading || processingPhoto || removingBackground || analyzing
 
   useEffect(() => () => {
     if (photoPreview?.startsWith('blob:')) URL.revokeObjectURL(photoPreview)
   }, [photoPreview])
 
   const handleRemoveBackground = async () => {
-    if (!photoFile) return
+    if (!photoFile || busy) return
+    setError('')
     setRemovingBackground(true)
     try {
       const processed = await removeImageBackground(photoFile, setBackgroundProgress)
@@ -73,7 +77,7 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
       setPhotoPreview(URL.createObjectURL(processed))
     } catch (error) {
       console.error('Ошибка удаления фона:', error)
-      alert('Не удалось убрать фон. Можно сохранить исходное фото.')
+      setError('Не удалось убрать фон. Можно сохранить исходное фото.')
     } finally {
       setRemovingBackground(false)
       setBackgroundProgress(0)
@@ -83,6 +87,8 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
+      setError('')
+      setProcessingPhoto(true)
       try {
         const compressed = await compressImage(file)
         setPhotoFile(compressed)
@@ -91,12 +97,17 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
         console.error('Ошибка обработки фото:', error)
         setPhotoFile(file)
         setPhotoPreview(URL.createObjectURL(file))
+        setError('Не удалось уменьшить фото. Будет использован оригинал.')
+      } finally {
+        setProcessingPhoto(false)
+        e.target.value = ''
       }
     }
   }
 
   const handleAnalyzePhoto = async () => {
-    if (!photoFile) return
+    if (!photoFile || busy) return
+    setError('')
     setAnalyzing(true)
     try {
       const imageUrl = await new Promise<string>((resolve, reject) => {
@@ -108,10 +119,15 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
       const response = await fetch('/api/analyze-photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ imageUrl }), signal: AbortSignal.timeout(25_000) })
       if (!response.ok) throw new Error('analysis')
       const result = await response.json()
-      setCategory(result.category); setColor(result.color); setSeason(result.season); setStyle(result.style)
-      setWarmth(result.warmth); setFormality(result.formality); setDescription(result.description); setAiMeta(result._meta || null)
+      if (!CATEGORIES.includes(result.category) || typeof result.color !== 'string' || !STYLES.includes(result.style)) throw new Error('invalid analysis')
+      setCategory(result.category); setSubcategory(''); setColor(result.color); setSeason(SEASONS.includes(result.season) ? result.season : ''); setStyle(result.style)
+      setLayerRole(result.category === 'Верхняя одежда' ? 'Верхняя одежда' : ['Платье', 'Комплект', 'Купальник', 'Домашняя одежда'].includes(result.category) ? 'Самостоятельная вещь' : 'Базовый слой')
+      if (Number.isInteger(result.warmth) && result.warmth >= 1 && result.warmth <= 5) setWarmth(result.warmth)
+      if (Number.isInteger(result.formality) && result.formality >= 1 && result.formality <= 5) setFormality(result.formality)
+      if (typeof result.description === 'string') setDescription(result.description)
+      setAiMeta(result._meta || null)
     } catch {
-      alert('Не удалось распознать вещь. Заполните поля вручную.')
+      setError('Не удалось распознать вещь. Заполните поля вручную.')
     } finally {
       setAnalyzing(false)
     }
@@ -119,6 +135,8 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (busy) return
+    setError('')
     setLoading(true)
     try {
       let photoUrl = null
@@ -170,14 +188,15 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
       setAiMeta(null)
     } catch (error) {
       console.error('Ошибка при добавлении вещи:', error)
-      alert('Не удалось добавить вещь')
+      setError('Не удалось добавить вещь. Проверьте соединение и попробуйте снова.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 rounded-[24px] border border-[#dfd4c4] bg-[#fffaf2] p-5 sm:p-6">
+    <form onSubmit={handleSubmit} aria-busy={busy} className="space-y-5 rounded-[24px] border border-[#dfd4c4] bg-[#fffaf2] p-5 sm:p-6">
+      {error && <p role="alert" className="rounded-xl bg-[#f7e5e3] p-3 text-sm text-[#6f1820]">{error}</p>}
       <div>
         <label className="mb-2 block text-sm font-semibold text-[#1e3026]">
           Фото
@@ -185,11 +204,11 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
         <div className="grid grid-cols-2 gap-2">
           <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1f422f] px-3 py-3 text-center text-sm font-semibold text-white active:scale-[0.98]">
             <Camera size={18} aria-hidden /> Сделать фото
-            <input type="file" accept="image/*" capture="environment" onChange={handleFileChange} className="sr-only" />
+            <input type="file" accept="image/*" capture="environment" onChange={handleFileChange} disabled={busy} className="sr-only" />
           </label>
           <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#cfc2b2] bg-[#f5ede2] px-3 py-3 text-center text-sm font-semibold text-[#1f422f] active:scale-[0.98]">
             <ImageSquare size={18} aria-hidden /> Из галереи
-            <input type="file" accept="image/*" onChange={handleFileChange} className="sr-only" />
+            <input type="file" accept="image/*" onChange={handleFileChange} disabled={busy} className="sr-only" />
           </label>
         </div>
         {photoPreview && (
@@ -201,10 +220,13 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
               className="h-full w-full rounded-xl border border-[#dfd4c4] object-cover"
             />
           </div>
-          <button type="button" onClick={handleRemoveBackground} disabled={removingBackground} className="rounded-xl border border-[#cfc2b2] bg-white px-3 py-2 text-xs font-semibold text-[#1f422f] disabled:opacity-50">{removingBackground ? `Подготавливаю${backgroundProgress ? ` ${Math.round(backgroundProgress * 100)}%` : '…'}` : 'Убрать фон'}</button>
+          <button type="button" onClick={handleRemoveBackground} disabled={busy || !photoFile} className="rounded-xl border border-[#cfc2b2] bg-white px-3 py-2 text-sm font-semibold text-[#1f422f] disabled:opacity-50">{removingBackground ? `Подготавливаю${backgroundProgress ? ` ${Math.round(backgroundProgress * 100)}%` : '…'}` : 'Убрать фон'}</button>
           </div>
         )}
-        {photoFile && <button type="button" onClick={handleAnalyzePhoto} disabled={analyzing} className="mt-3 w-full rounded-xl bg-[#e5ece7] px-3 py-3 text-sm font-semibold text-[#1f422f] disabled:opacity-50">{analyzing ? 'AI распознаёт вещь…' : 'Заполнить характеристики с AI'}</button>}
+        {photoPreview && <button type="button" onClick={() => { setPhotoFile(null); setPhotoPreview(null); setAiMeta(null); setError('') }} disabled={busy} className="mt-3 rounded-xl border border-[#cfc2b2] px-3 py-3 text-sm font-semibold text-[#1f422f] disabled:opacity-50">Убрать фото</button>}
+        {processingPhoto && <p role="status" className="mt-2 text-sm">Подготавливаю фото…</p>}
+        {!photoPreview && <p className="mt-2 text-sm text-[#685f55]">Можно добавить вещь без фото и заполнить поля вручную.</p>}
+        {photoFile && <button type="button" onClick={handleAnalyzePhoto} disabled={busy} className="mt-3 w-full rounded-xl bg-[#e5ece7] px-3 py-3 text-sm font-semibold text-[#1f422f] disabled:opacity-50">{analyzing ? 'AI распознаёт вещь…' : 'Заполнить характеристики с AI'}</button>}
       </div>
 
       <div>
@@ -360,15 +382,16 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
       <div className="flex gap-3 pt-2">
         <button
           type="submit"
-          disabled={loading}
+          disabled={busy}
           className="flex-1 rounded-xl bg-[#6f1820] px-4 py-3 font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
         >
-          {loading ? 'Добавление...' : 'Добавить вещь'}
+          {loading ? (photoFile ? 'Загружаю и добавляю…' : 'Добавляю…') : 'Добавить вещь'}
         </button>
         {onCancel && (
           <button
             type="button"
             onClick={onCancel}
+            disabled={busy}
             className="rounded-xl border border-[#cfc2b2] px-4 py-3 font-semibold text-[#685f55] transition active:scale-[0.98]"
           >
             Отмена
