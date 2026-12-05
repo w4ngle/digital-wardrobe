@@ -36,13 +36,13 @@ export default function ItemCard({ item, onDelete, onEdit, onFavorite, onWear, o
   }
 
   return (
-    <article className="group relative min-w-0 bg-transparent">
-      <button type="button" onClick={() => setDetailsOpen(true)} className="relative block aspect-[3/4] w-full overflow-hidden bg-[#e8e5dc] text-left" aria-label="Открыть карточку вещи">
+    <article className="group relative min-w-0 overflow-hidden rounded-[22px] bg-[#faf8f4] shadow-[0_1px_0_rgba(41,37,31,0.05),0_8px_24px_rgba(41,37,31,0.06)]">
+      <button type="button" onClick={() => setDetailsOpen(true)} className="relative block aspect-[4/5] w-full overflow-hidden bg-[#e9e4db] text-left" aria-label="Открыть карточку вещи">
         {item.photo_url ? (
           <FastImage
             src={item.photo_url}
             alt={item.description || item.category}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-[#9d9488]"><CoatHanger size={34} aria-label="Нет фото" /></div>
@@ -54,7 +54,7 @@ export default function ItemCard({ item, onDelete, onEdit, onFavorite, onWear, o
               Демо
             </span>
           )}
-          <span className="min-w-0 truncate bg-[#f7f5f0]/95 px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.1em] leading-none text-[#4d5148]">
+          <span className="min-w-0 truncate rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold leading-none text-[#4d4941] shadow-sm backdrop-blur">
             {item.subcategory || item.category}
           </span>
         </span>
@@ -63,25 +63,25 @@ export default function ItemCard({ item, onDelete, onEdit, onFavorite, onWear, o
         <div className="absolute right-2.5 top-2.5 z-10 flex gap-1.5">
           <button
             onClick={() => onFavorite(item)}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f7f5f0]/95 text-sm text-[#713b43] transition active:scale-95"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-sm text-[#8c4a43] shadow-sm backdrop-blur transition active:scale-95"
             aria-label={item.is_favorite ? 'Убрать из избранного' : 'Добавить в избранное'}
           >
             <Heart size={17} weight={item.is_favorite ? 'fill' : 'regular'} aria-hidden />
           </button>
         </div>
 
-      <div className="border-t border-[#bfc1b6] pb-1 pt-3">
-        <h2 className="line-clamp-2 min-h-10 font-serif text-lg font-normal leading-5 text-[#262821] sm:text-xl">
+      <div className="px-3.5 pb-4 pt-3">
+        <h2 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-[#2d2a25] sm:text-base">
           {item.custom_name || item.description || `${item.color}, ${(item.subcategory || item.category).toLowerCase()}`}
         </h2>
-        <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1">
-          <span className="text-[11px] text-[#777a6e]">{item.color}</span>
-          <span className="text-[11px] text-[#777a6e]">{item.season}</span>
-          <span className="text-[11px] text-[#713b43]">{availabilityLabels[item.availability || 'available']}</span>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <span className="rounded-full bg-[#eee9df] px-2 py-1 text-[10px] text-[#746e64]">{item.color}</span>
+          <span className="rounded-full bg-[#e5ece7] px-2 py-1 text-[10px] text-[#52635a]">{item.season}</span>
+          <span className="rounded-full bg-[#f3e4dd] px-2 py-1 text-[10px] text-[#6f1820]">{availabilityLabels[item.availability || 'available']}</span>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => onWear(item)} aria-pressed={wornToday} className="min-w-0 min-h-11 rounded-xl bg-[#303b2f] px-2 py-2.5 text-sm font-semibold leading-tight text-white active:scale-[0.98]">{wornToday ? 'Надето сегодня' : 'Надела'}</button>
-          <button type="button" onClick={() => setDetailsOpen(true)} className="min-w-0 min-h-11 rounded-xl border border-[#bfc1b6] px-2 py-2.5 text-sm font-semibold leading-tight text-[#303b2f] active:scale-[0.98]">Подробнее</button>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => onWear(item)} aria-pressed={wornToday} className="min-w-0 min-h-11 rounded-xl bg-[#1f422f] px-1 py-2.5 text-xs font-semibold leading-tight text-white active:scale-[0.98]">{wornToday ? 'Надето сегодня' : 'Надела'}</button>
+          <button type="button" onClick={() => setDetailsOpen(true)} className="min-w-0 min-h-11 rounded-xl bg-[#eee9df] px-1 py-2.5 text-xs font-semibold leading-tight text-[#52635a] active:scale-[0.98]">Подробнее</button>
         </div>
       </div>
 

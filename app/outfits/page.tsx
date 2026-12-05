@@ -137,10 +137,10 @@ export default function OutfitsPage() {
         <header className="mb-7 flex items-start justify-between gap-4">
           <div>
             <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#817b70]">Мои сочетания</p>
-            <h1 className="font-serif text-5xl font-normal leading-none tracking-[-0.05em] sm:text-6xl">Образы</h1>
+            <h1 className="text-4xl font-bold leading-none tracking-[-0.04em]">Образы</h1>
             <p className="mt-2 text-sm text-[#817b70]">{loading ? 'Загружаем…' : `${visibleOutfits.length} сохранено`}</p>
           </div>
-          <button onClick={() => showForm ? closeForm() : setShowForm(true)} className="rounded-full bg-[#1f422f] px-4 py-3 text-sm font-medium text-white shadow-sm active:scale-95">
+          <button onClick={() => showForm ? closeForm() : setShowForm(true)} className="shrink-0 rounded-full bg-[#1f422f] px-4 py-3 text-sm font-medium text-white shadow-sm active:scale-95">
             {showForm ? 'Закрыть' : '+ Собрать'}
           </button>
         </header>
@@ -148,22 +148,22 @@ export default function OutfitsPage() {
         {showForm && (
           <form onSubmit={handleSubmit} className="mb-8 rounded-[24px] bg-[#faf8f4] p-4 shadow-[0_8px_30px_rgba(41,37,31,0.08)] sm:p-6">
             {editingId && <div className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 flex items-center justify-between border-b border-[#ddd7cc] bg-[#faf8f4]/95 px-4 py-3 backdrop-blur"><button type="button" onClick={closeForm} className="text-sm font-medium">Отмена</button><button type="submit" disabled={saving || selectedItemIds.length < 2} className="rounded-lg bg-[#1f422f] px-4 py-2 text-sm font-semibold text-white disabled:opacity-35">Сохранить</button></div>}
-            <div className="mb-5 grid grid-cols-[104px_1fr] gap-4">
+            <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-[104px_minmax(0,1fr)]">
               <div className="overflow-hidden rounded-2xl bg-[#ece7de]">
                 {selectedItems.length ? <OutfitCollage items={selectedItems} /> : <div className="flex aspect-square items-center justify-center px-3 text-center text-xs text-[#8c867b]">Выберите вещи</div>}
               </div>
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder="Название образа" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#65786d]" />
                 <input value={occasion} onChange={(e) => setOccasion(e.target.value)} maxLength={100} placeholder="Куда пойдёте?" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#65786d]" />
                 <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} placeholder="Записка к образу" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#65786d]" />
-                {!editingId && role === 'owner' && <label className="block text-xs font-medium text-[#686258]">Дата для календаря<input type="date" min={moscowDate()} value={plannedFor} onChange={(event) => setPlannedFor(event.target.value)} className="mt-1 block w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /></label>}
+                {!editingId && role === 'owner' && <label className="block text-xs font-medium text-[#686258]">Дата для календаря<input type="date" min={moscowDate()} value={plannedFor} onChange={(event) => setPlannedFor(event.target.value)} className="mt-1 block w-full min-w-0 rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /></label>}
                 {role === 'partner' && <><input value={authorName} onChange={(e) => setAuthorName(e.target.value)} required maxLength={60} placeholder="Твоё имя" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /><input value={partnerMessage} onChange={(e) => setPartnerMessage(e.target.value)} maxLength={300} placeholder="Короткое сообщение" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /></>}
                 <p className="text-xs text-[#817b70]">Выбрано: {selectedItems.length}</p>
               </div>
             </div>
 
             <h2 className="mb-3 text-sm font-semibold">Выберите вещи</h2>
-            <div className="mb-3 space-y-2"><input value={itemQuery} onChange={(event) => setItemQuery(event.target.value)} placeholder="Поиск по гардеробу" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /><div className="grid grid-cols-3 gap-2"><select value={itemCategory} onChange={(event) => setItemCategory(event.target.value)} className="min-w-0 rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs"><option value="">Категория</option>{CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select><select value={itemSeason} onChange={(event) => setItemSeason(event.target.value)} className="min-w-0 rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs"><option value="">Сезон</option>{SEASONS.map((value) => <option key={value}>{value}</option>)}</select><select value={itemStyle} onChange={(event) => setItemStyle(event.target.value)} className="min-w-0 rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs"><option value="">Стиль</option>{STYLES.map((value) => <option key={value}>{value}</option>)}</select></div></div>
+            <div className="mb-3 space-y-2"><input value={itemQuery} onChange={(event) => setItemQuery(event.target.value)} placeholder="Поиск по гардеробу" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /><div className="grid grid-cols-1 gap-2 sm:grid-cols-3"><select value={itemCategory} onChange={(event) => setItemCategory(event.target.value)} className="min-w-0 rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs"><option value="">Категория</option>{CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select><select value={itemSeason} onChange={(event) => setItemSeason(event.target.value)} className="min-w-0 rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs"><option value="">Сезон</option>{SEASONS.map((value) => <option key={value}>{value}</option>)}</select><select value={itemStyle} onChange={(event) => setItemStyle(event.target.value)} className="min-w-0 rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs"><option value="">Стиль</option>{STYLES.map((value) => <option key={value}>{value}</option>)}</select></div></div>
             <div className="grid max-h-[420px] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-5">
               {selectableItems.map((item) => {
                 const selected = selectedItemIds.includes(item.id)
@@ -186,7 +186,7 @@ export default function OutfitsPage() {
         {loading ? (
           <div className="grid grid-cols-2 gap-4"><div className="aspect-[4/5] animate-pulse rounded-[24px] bg-[#e6e1d8]" /><div className="aspect-[4/5] animate-pulse rounded-[24px] bg-[#e6e1d8]" /></div>
         ) : visibleOutfits.length ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
             {visibleOutfits.map((outfit) => (
               <article key={outfit.id} className="overflow-hidden rounded-[24px] bg-[#faf8f4] shadow-[0_8px_24px_rgba(41,37,31,0.06)]">
                 <OutfitCollage items={outfit.items} onExpand={() => setOpenedOutfit(outfit)} />
