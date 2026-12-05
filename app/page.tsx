@@ -87,11 +87,16 @@ export default function Home() {
   }
 
   const handleWear = async (item: Item) => {
-    const wornToday = Boolean(item.last_worn_at && moscowDate(item.last_worn_at) === moscowDate())
-    const updated = wornToday ? await unmarkItemWorn(item.id) : await markItemWorn(item.id)
-    setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
-    setNotice(wornToday ? 'Отметка «Надето сегодня» отменена' : 'Отмечено: надето сегодня')
-    window.setTimeout(() => setNotice(''), 2500)
+    try {
+      const wornToday = Boolean(item.last_worn_at && moscowDate(item.last_worn_at) === moscowDate())
+      const updated = wornToday ? await unmarkItemWorn(item.id) : await markItemWorn(item.id)
+      setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
+      setNotice(wornToday ? 'Отметка «Надето сегодня» отменена' : 'Отмечено: надето сегодня')
+    } catch (error) {
+      console.error('Ошибка отметки носки:', error)
+      setNotice('Не удалось сохранить отметку. Попробуйте ещё раз.')
+    }
+    window.setTimeout(() => setNotice(''), 3500)
   }
 
   const handleAvailability = async (item: Item, availability: NonNullable<Item['availability']>) => {
