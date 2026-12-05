@@ -336,12 +336,18 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
     const selectedHasSeparate = varied.some((candidate) => candidate.items.some((item) => item.category === 'Низ') && candidate.items.some((item) => item.category === 'Верх'))
     const remainingHasDress = diversePool.some((candidate) => candidate.items.some((item) => item.category === 'Платье'))
     const remainingHasSeparate = diversePool.some((candidate) => candidate.items.some((item) => item.category === 'Низ') && candidate.items.some((item) => item.category === 'Верх'))
+    const firstEverydaySeparate = everydayOccasion && varied.length === 0 && remainingHasSeparate
     const balancedPool = selectedHasDress && remainingHasSeparate
       ? diversePool.filter((candidate) => candidate.items.some((item) => item.category === 'Низ') && candidate.items.some((item) => item.category === 'Верх'))
       : selectedHasSeparate && remainingHasDress
         ? diversePool.filter((candidate) => candidate.items.some((item) => item.category === 'Платье'))
         : diversePool
-    const pool = balancedPool.length > 0
+    const everydayPool = firstEverydaySeparate
+      ? diversePool.filter((candidate) => candidate.items.some((item) => item.category === 'Низ') && candidate.items.some((item) => item.category === 'Верх'))
+      : balancedPool
+    const pool = everydayPool.length > 0
+      ? everydayPool
+      : balancedPool.length > 0
       ? balancedPool
       : diversePool.length > 0
         ? diversePool
