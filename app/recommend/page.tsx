@@ -27,11 +27,8 @@ export default function RecommendPage() {
   const [occasion, setOccasion] = useState<Occasion>('На каждый день')
   const [weather, setWeather] = useState<Weather>('Прохладно')
   const [style, setStyle] = useState<string>('Повседневный')
-  const [rain, setRain] = useState(false)
-  const [transport, setTransport] = useState<'Пешком' | 'Автобус' | 'Такси'>('Автобус')
   const [requiredItemId, setRequiredItemId] = useState('')
   const [rediscover, setRediscover] = useState(false)
-  const [wish, setWish] = useState('')
   const [results, setResults] = useState<OutfitRecommendation[]>([])
   const [loading, setLoading] = useState(true)
   const [saved, setSaved] = useState<number | null>(null)
@@ -52,7 +49,6 @@ export default function RecommendPage() {
       setRatedOutfits(loadedOutfits.filter((outfit) => outfit.rating))
       const params = new URLSearchParams(window.location.search)
       if (WEATHER.includes(params.get('weather') as Weather)) setWeather(params.get('weather') as Weather)
-      if (params.get('rain') === '1') setRain(true)
     }).catch(() => alert('Не удалось загрузить гардероб')).finally(() => setLoading(false))
   }, [])
 
@@ -71,12 +67,12 @@ export default function RecommendPage() {
     setAiLoading(true)
     setAiUsed(false)
     setSaved(null); setLocked({}); setRated({}); setScored({}); setDislikeIndex(null); setDislikeScore(null)
-    const local = recommendOutfits(items, { occasion, weather, style, rain, transport, requiredItemId: requiredItemId || undefined, rediscover }, 3, preferences)
+    const local = recommendOutfits(items, { occasion, weather, style, requiredItemId: requiredItemId || undefined, rediscover }, 3, preferences)
     setResults(local)
     try {
       const response = await fetch('/api/recommend', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: `${occasion}; стиль: ${style}; транспорт: ${transport}; ${rain ? 'дождь; ' : ''}${requiredItemId ? 'обязательно использовать указанную вещь; ' : ''}${rediscover ? 'предпочесть давно не ношенные вещи; ' : ''}${wish.trim() ? `пожелание: ${wish.trim()}` : ''}`, weather: { tempC: weather === 'Жарко' ? 29 : weather === 'Тепло' ? 22 : weather === 'Прохладно' ? 13 : 2, rain }, request: { occasion, weather, style, rain, transport, requiredItemId: requiredItemId || undefined, rediscover } }),
+        body: JSON.stringify({ query: `${occasion}; стиль: ${style}; ${requiredItemId ? 'обязательно использовать указанную вещь; ' : ''}${rediscover ? 'предпочесть давно не ношенные вещи' : ''}`, weather: { tempC: weather === 'Жарко' ? 29 : weather === 'Тепло' ? 22 : weather === 'Прохладно' ? 13 : 2, rain: false }, request: { occasion, weather, style, requiredItemId: requiredItemId || undefined, rediscover } }),
         signal: AbortSignal.timeout(25_000),
       })
       if (!response.ok) throw new Error('ai')
@@ -107,7 +103,7 @@ export default function RecommendPage() {
     setScored((current) => { const next = { ...current }; delete next[index]; return next })
     setSaved((current) => current === index ? null : current)
     setResults((current) => current.map((result, resultIndex) => resultIndex === index
-      ? replaceOutfitItem(items, result, itemId, { occasion, weather, style, rain, transport, requiredItemId: requiredItemId || undefined, rediscover }, preferences)
+      ? replaceOutfitItem(items, result, itemId, { occasion, weather, style, requiredItemId: requiredItemId || undefined, rediscover }, preferences)
       : result))
   }
 
@@ -119,7 +115,7 @@ export default function RecommendPage() {
       if (resultIndex !== index) return result
       return result.items.reduce((next, item) => locked[index]?.includes(item.id)
         ? next
-        : replaceOutfitItem(items, next, item.id, { occasion, weather, style, rain, transport, requiredItemId: requiredItemId || undefined, rediscover }, preferences), result)
+        : replaceOutfitItem(items, next, item.id, { occasion, weather, style, requiredItemId: requiredItemId || undefined, rediscover }, preferences), result)
     }))
   }
 
@@ -132,7 +128,7 @@ export default function RecommendPage() {
       setItems(available)
       if (requiredItemId === item.id) setRequiredItemId('')
       setResults((current) => current.map((result) => result.items.some((candidate) => candidate.id === item.id)
-        ? replaceOutfitItem(available, result, item.id, { occasion, weather, style, rain, transport, requiredItemId: requiredItemId === item.id ? undefined : requiredItemId || undefined, rediscover }, preferences)
+        ? replaceOutfitItem(available, result, item.id, { occasion, weather, style, requiredItemId: requiredItemId === item.id ? undefined : requiredItemId || undefined, rediscover }, preferences)
         : result).filter((result) => !result.items.some((candidate) => candidate.id === item.id)))
       setRated({}); setScored({}); setSaved(null)
     } catch { alert('Не удалось отложить вещь') }
@@ -198,10 +194,7 @@ export default function RecommendPage() {
         <section className="space-y-5 rounded-[24px] border border-[#dfd4c4] bg-[#fffaf2] p-4 sm:p-6">
           <div><h2 className="mb-3 text-sm font-semibold">Куда</h2><Choice values={OCCASIONS} value={occasion} onChange={setOccasion} /><p className="mt-2 text-xs leading-5 text-[#817b70]">{OCCASION_DESCRIPTIONS[occasion]}</p></div>
           <div><h2 className="mb-3 text-sm font-semibold">Погода</h2><Choice values={WEATHER} value={weather} onChange={setWeather} /><p className="mt-2 text-xs leading-5 text-[#817b70]">{WEATHER_DESCRIPTIONS[weather]}</p></div>
-          <label className="flex items-center gap-3 rounded-2xl bg-[#f3ede4] p-3 text-sm font-medium"><input type="checkbox" checked={rain} onChange={(event) => setRain(event.target.checked)} className="h-5 w-5" />Дождь или мокрый снег</label>
-          <div><h2 className="mb-3 text-sm font-semibold">Как добираемся</h2><Choice values={['Пешком', 'Автобус', 'Такси'] as const} value={transport} onChange={setTransport} /></div>
           <div><h2 className="mb-3 text-sm font-semibold">Настроение</h2><Choice values={STYLES} value={style} onChange={setStyle} /></div>
-          <label className="block text-sm font-semibold">Что ещё учесть? <span className="font-normal text-[#817b70]">необязательно</span><textarea value={wish} onChange={(event) => setWish(event.target.value)} maxLength={200} rows={2} placeholder="Например: хочу что-то яркое, но удобное" className="mt-2 w-full resize-none rounded-xl border border-[#ddd7cc] bg-white px-3 py-3 font-normal outline-none focus:border-[#597461]" /></label>
           <label className="block text-sm font-semibold">Собрать с конкретной вещью<select value={requiredItemId} onChange={(event) => setRequiredItemId(event.target.value)} className="mt-2 w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-3 font-normal"><option value="">Не важно</option>{items.filter((item) => !item.availability || item.availability === 'available').map((item) => <option key={item.id} value={item.id}>{item.custom_name || item.description || `${item.subcategory || item.category} · ${item.color}`}</option>)}</select></label>
           <label className="flex items-center gap-3 rounded-2xl bg-[#f3ede4] p-3 text-sm font-medium"><input type="checkbox" checked={rediscover} onChange={(event) => setRediscover(event.target.checked)} className="h-5 w-5" />Добавить вещи, которые давно не носились</label>
           <button type="button" disabled={loading || aiLoading || items.length < 2} onClick={handleAiRecommend} className="w-full rounded-full bg-[#1f422f] px-4 py-3.5 font-semibold text-white disabled:opacity-35">{loading ? 'Загружаем гардероб…' : aiLoading ? 'Подбираем…' : 'Показать варианты'}</button>
