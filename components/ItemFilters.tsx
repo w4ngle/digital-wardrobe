@@ -30,7 +30,7 @@ export default function ItemFilters({
         {hasFilters && (
           <button
             onClick={onReset}
-            className="text-xs font-medium underline underline-offset-4 text-[#526050]"
+            className="text-sm font-semibold underline underline-offset-4 text-[#526050]"
           >
             Сбросить
           </button>
@@ -42,7 +42,7 @@ export default function ItemFilters({
           <button
             key={cat || 'all'}
             onClick={() => onCategoryChange(cat)}
-            className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-medium transition ${
+            className={`shrink-0 min-h-11 rounded-full px-4 py-2.5 text-sm font-semibold transition ${
               category === cat ? 'bg-[#303b2f] text-white' : 'border border-[#cac8bc] bg-transparent text-[#5b6056] hover:border-[#303b2f]'
             }`}
           >
@@ -57,7 +57,7 @@ export default function ItemFilters({
           <select
             value={season}
             onChange={(e) => onSeasonChange(e.target.value)}
-            className="w-full appearance-none rounded-none border border-[#cac8bc] bg-transparent px-3 py-3 text-sm text-[#363a32]"
+            className="w-full min-h-11 appearance-none rounded-xl border border-[#cac8bc] bg-transparent px-3 py-3 text-sm font-medium text-[#363a32]"
           >
             <option value="">Любой сезон</option>
             {SEASONS.map((s) => (
@@ -73,7 +73,7 @@ export default function ItemFilters({
           <select
             value={style}
             onChange={(e) => onStyleChange(e.target.value)}
-            className="w-full appearance-none rounded-none border border-[#cac8bc] bg-transparent px-3 py-3 text-sm text-[#363a32]"
+            className="w-full min-h-11 appearance-none rounded-xl border border-[#cac8bc] bg-transparent px-3 py-3 text-sm font-medium text-[#363a32]"
           >
             <option value="">Любой стиль</option>
             {STYLES.map((st) => (

@@ -80,8 +80,8 @@ export default function ItemCard({ item, onDelete, onEdit, onFavorite, onWear, o
           <span className="text-[11px] text-[#713b43]">{availabilityLabels[item.availability || 'available']}</span>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => onWear(item)} aria-pressed={wornToday} className="min-w-0 truncate rounded-none bg-[#303b2f] px-1 py-2.5 text-[11px] font-medium text-white active:scale-[0.98]">{wornToday ? 'Надето сегодня' : 'Надела'}</button>
-          <button type="button" onClick={() => setDetailsOpen(true)} className="min-w-0 truncate rounded-none border border-[#bfc1b6] px-1 py-2.5 text-[11px] font-medium text-[#303b2f] active:scale-[0.98]">Подробнее</button>
+          <button type="button" onClick={() => onWear(item)} aria-pressed={wornToday} className="min-w-0 min-h-11 rounded-xl bg-[#303b2f] px-2 py-2.5 text-xs font-semibold text-white active:scale-[0.98]">{wornToday ? 'Надето сегодня' : 'Надела'}</button>
+          <button type="button" onClick={() => setDetailsOpen(true)} className="min-w-0 min-h-11 rounded-xl border border-[#bfc1b6] px-2 py-2.5 text-xs font-semibold text-[#303b2f] active:scale-[0.98]">Подробнее</button>
         </div>
       </div>
 
