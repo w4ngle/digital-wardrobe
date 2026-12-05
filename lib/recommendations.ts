@@ -316,11 +316,17 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
   // the same top, shoes and bag when the wardrobe has alternatives.
   while (varied.length < limit && remaining.length > 0) {
     const nonDuplicateBase = remaining.filter((candidate) => !varied.some((selected) => isSameBase(candidate, selected)))
-    const pool = nonDuplicateBase.length > 0 ? nonDuplicateBase : remaining
+    const distinctEnough = (candidate: OutfitRecommendation) => varied.every((selected) => {
+      const overlap = itemOverlap(candidate.items, selected.items)
+      const allowedOverlap = Math.max(1, Math.floor(Math.min(candidate.items.length, selected.items.length) * 0.45))
+      return overlap <= allowedOverlap
+    })
+    const diversePool = nonDuplicateBase.filter(distinctEnough)
+    const pool = diversePool.length > 0 ? diversePool : (nonDuplicateBase.length > 0 ? nonDuplicateBase : remaining)
     const next = [...pool].sort((a, b) => {
       if (varied.length === 0) return b.score - a.score
       const overlapScore = (candidate: OutfitRecommendation) => Math.max(...varied.map((selected) => itemOverlap(candidate.items, selected.items)), 0)
-      return (b.score - overlapScore(b) * 4) - (a.score - overlapScore(a) * 4)
+      return (b.score - overlapScore(b) * 8) - (a.score - overlapScore(a) * 8)
     })[0]
     varied.push(next)
     remaining.splice(remaining.indexOf(next), 1)
