@@ -39,6 +39,7 @@ export default function RecommendPage() {
   const [ratingPending, setRatingPending] = useState<number | null>(null)
   const ratingInFlight = useRef(new Set<number>())
   const [scored, setScored] = useState<Record<number, number>>({})
+  const [scoreSaved, setScoreSaved] = useState<Record<number, boolean>>({})
   const [dislikeIndex, setDislikeIndex] = useState<number | null>(null)
   const [dislikeReasons, setDislikeReasons] = useState<string[]>([])
   const [dislikeScore, setDislikeScore] = useState<number | null>(null)
@@ -165,13 +166,17 @@ export default function RecommendPage() {
       setDislikeReasons([])
       return
     }
-    if (await handleRate(result, index, 1, [`Оценка: ${score}`])) setScored((current) => ({ ...current, [index]: score }))
+    if (await handleRate(result, index, 1, [`Оценка: ${score}`])) {
+      setScored((current) => ({ ...current, [index]: score }))
+      setScoreSaved((current) => ({ ...current, [index]: true }))
+    }
   }
 
   async function submitLowScore(result: OutfitRecommendation, index: number) {
     if (!dislikeScore) return
     if (await handleRate(result, index, -1, [`Оценка: ${dislikeScore}`, ...dislikeReasons])) {
       setScored((current) => ({ ...current, [index]: dislikeScore }))
+      setScoreSaved((current) => ({ ...current, [index]: true }))
     }
   }
 
@@ -245,8 +250,9 @@ export default function RecommendPage() {
                 <div className="mt-3 rounded-2xl bg-[#f3ede4] p-3">
                   <p className="mb-2 text-center text-xs font-semibold text-[#686258]">Оценить образ для будущих подборок</p>
                   <div className="flex justify-center gap-1" aria-label="Оценка образа от 1 до 5">
-                    {[1, 2, 3, 4, 5].map((score) => <button key={score} type="button" onClick={() => void handleScore(result, index, score)} disabled={Boolean(rated[index]) || ratingPending === index} className={`text-2xl leading-none disabled:opacity-70 ${scored[index] && score <= scored[index] ? 'text-[#b27a2d]' : 'text-[#cfc5b7]'}`} aria-label={`Оценить на ${score}`}>★</button>)}
+                    {[1, 2, 3, 4, 5].map((score) => <button key={score} type="button" onClick={() => void handleScore(result, index, score)} disabled={Boolean(rated[index]) || ratingPending === index} className={`text-2xl leading-none transition-transform active:scale-90 disabled:opacity-70 ${scored[index] && score <= scored[index] ? 'text-[#b27a2d]' : 'text-[#cfc5b7]'}`} aria-label={`Оценить на ${score}`}>★</button>)}
                   </div>
+                  {scoreSaved[index] && <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-[#1f422f]" role="status"><span aria-hidden>✓</span> Оценка сохранена</p>}
                 </div>
                 {dislikeIndex === index && <div className="mt-3 rounded-2xl bg-[#f3ede4] p-3"><p className="mb-2 text-xs font-semibold">Что не подошло? Можно выбрать причину</p><div className="flex flex-wrap gap-2">{['Не нравится сочетание', 'Не по погоде', 'Не по случаю', 'Неудобно', 'Не хочу эту вещь сегодня'].map((reason) => <button type="button" key={reason} onClick={() => setDislikeReasons((current) => current.includes(reason) ? current.filter((value) => value !== reason) : [...current, reason])} className={`rounded-full px-3 py-2 text-[11px] ${dislikeReasons.includes(reason) ? 'bg-[#6f1820] text-white' : 'bg-white text-[#686258]'}`}>{reason}</button>)}</div><button type="button" onClick={() => void submitLowScore(result, index)} disabled={ratingPending === index} className="mt-3 w-full rounded-xl bg-[#6f1820] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{ratingPending === index ? 'Сохраняем…' : 'Сохранить оценку'}</button></div>}
               </div>
