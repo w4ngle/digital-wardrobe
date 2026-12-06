@@ -203,7 +203,7 @@ export default function RecommendPage() {
 
         <div className="mt-7 grid gap-5 sm:grid-cols-2">
           {results.map((result, index) => (
-            <article key={result.items.map((item) => item.id).join(':')} className="overflow-hidden rounded-[24px] bg-[#faf8f4] shadow-[0_8px_24px_rgba(41,37,31,0.07)]">
+            <article key={result.items.map((item) => item.id).join(':')} className="overflow-hidden rounded-[24px] border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[0_8px_24px_rgba(41,37,31,0.06)]">
               <div className="grid grid-cols-2 gap-px bg-[#e8e2d8]">
                 {result.items.map((item) => {
                   const isLocked = locked[index]?.includes(item.id)
@@ -220,17 +220,18 @@ export default function RecommendPage() {
                   </div>
                 })}
               </div>
-              <div className="p-4">
+              <div className="p-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#65786d]">Вариант {index + 1}</p>
-                <p className="mt-2 text-sm leading-6 text-[#686258]">{result.reason}</p>
-                <button type="button" onClick={() => refreshUnlocked(index)} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#d8d1c6] bg-white px-4 py-3 text-sm font-semibold text-[#3f4f46]"><ArrowsClockwise size={17} />Обновить незакреплённые</button>
+                <h2 className="mt-2 text-xl font-bold tracking-[-0.02em] text-[var(--color-fg)]">{style} образ</h2>
+                <p className="mt-1 text-sm leading-6 text-[#6f6a61]">{result.reason}</p>
+                <button type="button" onClick={() => refreshUnlocked(index)} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#d8d1c6] bg-white px-4 py-3 text-sm font-semibold text-[#3f4f46]"><ArrowsClockwise size={17} />Обновить вещи</button>
                 <label className="mt-4 block text-xs font-medium text-[#686258]">Дата для календаря
                   <input type="date" min={moscowDate()} value={saveDate} onChange={(event) => setSaveDate(event.target.value)} className="mt-1 block w-full min-w-0 rounded-xl border border-[#d8d1c6] bg-white px-3 py-3 text-sm font-normal" />
                 </label>
                 <button type="button" onClick={() => handleSave(result, index)} disabled={saved === index || savingIndex !== null} className="mt-2 w-full rounded-xl bg-[#ece7dd] px-4 py-3 text-sm font-semibold text-[#3f4f46] disabled:opacity-50">
                   {saved === index ? '✓ Сохранено' : savingIndex === index ? 'Сохраняем…' : saveDate ? 'Сохранить в календарь' : 'Сохранить образ'}
                 </button>
-                <div className="mt-3 rounded-2xl bg-[#f3ede4] p-3">
+                <div className="mt-4 rounded-2xl bg-[#f3ede4] p-3">
                   <p className="mb-2 text-center text-xs font-semibold text-[#686258]">Оценить образ для будущих подборок</p>
                   <div className="flex justify-center gap-1" aria-label="Оценка образа от 1 до 5">
                     {[1, 2, 3, 4, 5].map((score) => <button key={score} type="button" onClick={() => void handleScore(result, index, score)} disabled={Boolean(rated[index]) || ratingPending === index} className={`text-2xl leading-none transition-transform active:scale-90 disabled:opacity-70 ${scored[index] && score <= scored[index] ? 'text-[#b27a2d]' : 'text-[#cfc5b7]'}`} aria-label={`Оценить на ${score}`}>★</button>)}
