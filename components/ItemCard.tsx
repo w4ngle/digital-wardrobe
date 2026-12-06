@@ -90,8 +90,8 @@ export default function ItemCard({ item, onDelete, onEdit, onFavorite, onWear, o
           <span className="rounded-full bg-[#f3e4dd] px-2 py-1 text-[10px] text-[#6f1820]">{availabilityLabels[item.availability || 'available']}</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" onClick={handleWear} disabled={wearSaving} aria-pressed={wornToday} className="min-w-0 min-h-11 rounded-xl bg-[var(--color-ai)] px-1 py-2.5 text-xs font-semibold leading-tight text-white active:scale-[0.98] disabled:opacity-60">{wearSaving ? 'Сохраняю…' : wornToday ? 'Надето сегодня' : 'Надела'}</button>
-          <button type="button" onClick={() => setDetailsOpen(true)} className="min-w-0 min-h-11 rounded-xl bg-[#eee9df] px-1 py-2.5 text-xs font-semibold leading-tight text-[#52635a] active:scale-[0.98]">Подробнее</button>
+          <button type="button" onClick={handleWear} disabled={wearSaving} aria-pressed={wornToday} className="flex min-w-0 min-h-11 items-center justify-center rounded-xl bg-[var(--color-ai)] px-1 py-2.5 text-center text-xs font-semibold leading-tight text-white active:scale-[0.98] disabled:opacity-60">{wearSaving ? 'Сохраняю…' : wornToday ? 'Надето сегодня' : 'Надела'}</button>
+          <button type="button" onClick={() => setDetailsOpen(true)} className="flex min-w-0 min-h-11 items-center justify-center rounded-xl bg-[#eee9df] px-1 py-2.5 text-center text-xs font-semibold leading-tight text-[#52635a] active:scale-[0.98]">Подробнее</button>
         </div>
       </div>
 
