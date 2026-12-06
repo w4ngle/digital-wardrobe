@@ -85,30 +85,30 @@ export default function ItemCard({ item, onDelete, onEdit, onFavorite, onWear, o
           {item.custom_name || item.description || `${item.color}, ${(item.subcategory || item.category).toLowerCase()}`}
         </h2>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-[#eee9df] px-2 py-1 text-[10px] text-[#746e64]">{item.color}</span>
+          <span className="rounded-full bg-[#eee9df] px-2 py-1 text-[10px] text-[#6f6a61]">{item.color}</span>
           <span className="rounded-full bg-[#e5ece7] px-2 py-1 text-[10px] text-[#52635a]">{item.season}</span>
           <span className="rounded-full bg-[#f3e4dd] px-2 py-1 text-[10px] text-[#6f1820]">{availabilityLabels[item.availability || 'available']}</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" onClick={handleWear} disabled={wearSaving} aria-pressed={wornToday} className="min-w-0 min-h-11 rounded-xl bg-[#1f422f] px-1 py-2.5 text-xs font-semibold leading-tight text-white active:scale-[0.98] disabled:opacity-60">{wearSaving ? 'Сохраняю…' : wornToday ? 'Надето сегодня' : 'Надела'}</button>
+          <button type="button" onClick={handleWear} disabled={wearSaving} aria-pressed={wornToday} className="min-w-0 min-h-11 rounded-xl bg-[var(--color-ai)] px-1 py-2.5 text-xs font-semibold leading-tight text-white active:scale-[0.98] disabled:opacity-60">{wearSaving ? 'Сохраняю…' : wornToday ? 'Надето сегодня' : 'Надела'}</button>
           <button type="button" onClick={() => setDetailsOpen(true)} className="min-w-0 min-h-11 rounded-xl bg-[#eee9df] px-1 py-2.5 text-xs font-semibold leading-tight text-[#52635a] active:scale-[0.98]">Подробнее</button>
         </div>
       </div>
 
-      {detailsOpen && <div className="fixed inset-0 z-50 flex items-end bg-black/45 p-3 sm:items-center sm:justify-center" onClick={() => setDetailsOpen(false)}><section className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-[28px] bg-[#fffaf2] p-5 text-[#2d2a25]" onClick={(event) => event.stopPropagation()}><div className="mb-4 flex items-start justify-between gap-3"><div><p className="text-xs text-[#817b70]">{item.subcategory || item.category}</p><h2 className="mt-1 text-xl font-bold">{item.custom_name || item.description || `${item.color}, ${(item.subcategory || item.category).toLowerCase()}`}</h2></div><button type="button" onClick={() => setDetailsOpen(false)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eee9df]" aria-label="Закрыть"><X size={18} /></button></div><div className="mb-4 grid grid-cols-2 gap-2"><button type="button" onClick={() => { setDetailsOpen(false); onEdit(item) }} className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#1f422f] text-sm font-semibold"><PencilSimple size={17} />Изменить</button><button type="button" onClick={handleDelete} className="min-h-11 rounded-full border border-[#8c4a43] text-sm font-semibold text-[#8c4a43]">Удалить</button></div>
+      {detailsOpen && <div className="fixed inset-0 z-50 flex items-end bg-black/45 p-3 sm:items-center sm:justify-center" onClick={() => setDetailsOpen(false)}><section className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-[28px] bg-[var(--color-surface)] p-5 text-[#2d2a25]" onClick={(event) => event.stopPropagation()}><div className="mb-4 flex items-start justify-between gap-3"><div><p className="text-xs text-[#6f6a61]">{item.subcategory || item.category}</p><h2 className="mt-1 text-xl font-bold">{item.custom_name || item.description || `${item.color}, ${(item.subcategory || item.category).toLowerCase()}`}</h2></div><button type="button" onClick={() => setDetailsOpen(false)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eee9df]" aria-label="Закрыть"><X size={18} /></button></div><div className="mb-4 grid grid-cols-2 gap-2"><button type="button" onClick={() => { setDetailsOpen(false); onEdit(item) }} className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#1f422f] text-sm font-semibold"><PencilSimple size={17} />Изменить</button><button type="button" onClick={handleDelete} className="min-h-11 rounded-full border border-[#8c4a43] text-sm font-semibold text-[#8c4a43]">Удалить</button></div>
         <button onClick={handleWear} disabled={wearSaving} aria-pressed={wornToday} className="mt-3 w-full rounded-xl bg-[#eee9df] px-2 py-3 text-xs font-medium text-[#52635a] active:scale-[0.98] disabled:opacity-60">
           {wearSaving ? 'Сохраняю…' : wornToday ? 'Надето сегодня' : 'Надела сегодня'}{item.wears_since_wash ? ` · после стирки ${item.wears_since_wash}` : ''}
         </button>
-        {Boolean(item.wear_count) && <p className="mt-1 text-center text-[10px] text-[#817b70]">Всего надеваний: {item.wear_count}</p>}
+        {Boolean(item.wear_count) && <p className="mt-1 text-center text-[10px] text-[#6f6a61]">Всего надеваний: {item.wear_count}</p>}
         {(item.wears_since_wash || 0) >= (item.category === 'Верхняя одежда' ? 5 : item.subcategory === 'Джинсы' ? 4 : item.layer_role === 'Второй слой' ? 2 : 1) && <p className="mt-2 rounded-lg bg-[#f3e4dd] px-2 py-1.5 text-[10px] text-[#6f1820]">Пора решить: в стирку или надеть ещё раз</p>}
-        <label className="mt-2 block text-[10px] font-medium text-[#817b70]">
+        <label className="mt-2 block text-[10px] font-medium text-[#6f6a61]">
           Сейчас
           <select value={item.availability || 'available'} onChange={(event) => onAvailability(item, event.target.value as NonNullable<Item['availability']>)} className="mt-1 w-full rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs text-[#52635a]">
             {Object.entries(availabilityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        {item.availability === 'unavailable' && <label className="mt-2 block text-[10px] font-medium text-[#817b70]">Почему<select value={item.unavailable_reason || ''} onChange={(event) => onUnavailableReason(item, event.target.value || null)} className="mt-1 w-full rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs text-[#52635a]"><option value="">Выберите причину</option>{['В плохом состоянии', 'Не могу найти', 'Больше не ношу', 'Отдать или выбросить'].map((reason) => <option key={reason}>{reason}</option>)}</select></label>}
-        <label className="mt-2 block text-[10px] font-medium text-[#817b70]">
+        {item.availability === 'unavailable' && <label className="mt-2 block text-[10px] font-medium text-[#6f6a61]">Почему<select value={item.unavailable_reason || ''} onChange={(event) => onUnavailableReason(item, event.target.value || null)} className="mt-1 w-full rounded-xl border border-[#ddd7cc] bg-white px-2 py-2 text-xs text-[#52635a]"><option value="">Выберите причину</option>{['В плохом состоянии', 'Не могу найти', 'Больше не ношу', 'Отдать или выбросить'].map((reason) => <option key={reason}>{reason}</option>)}</select></label>}
+        <label className="mt-2 block text-[10px] font-medium text-[#6f6a61]">
           Не предлагать
           {item.snoozed_until && item.snoozed_until >= moscowDate() && <span className="ml-1 text-[#52635a]">до {item.snoozed_until}</span>}
           <select value={snoozeSelection} disabled={snoozeState === 'saving'} onChange={async (event) => {

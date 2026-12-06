@@ -28,17 +28,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     : await admin.from('outfits').select().eq('id', id).single()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   if (itemIds) {
-    const { data: oldLinks, error: oldLinksError } = await admin.from('outfit_items').select('id').eq('outfit_id', id)
-    if (oldLinksError) return NextResponse.json({ error: oldLinksError.message }, { status: 500 })
-    const { data: newLinks, error: insertError } = await admin.from('outfit_items').insert(itemIds.map((item_id) => ({ outfit_id: id, item_id }))).select('id')
-    if (insertError) return NextResponse.json({ error: insertError.message }, { status: 500 })
-    if (oldLinks?.length) {
-      const { error: deleteError } = await admin.from('outfit_items').delete().in('id', oldLinks.map((link) => link.id))
-      if (deleteError) {
-        if (newLinks?.length) await admin.from('outfit_items').delete().in('id', newLinks.map((link) => link.id))
-        return NextResponse.json({ error: deleteError.message }, { status: 500 })
-      }
+    const { data: selectedItems, error: itemsError } = await admin.from('items').select('id, availability').in('id', itemIds)
+    if (itemsError) return NextResponse.json({ error: itemsError.message }, { status: 500 })
+    if (selectedItems?.length !== itemIds.length || selectedItems.some((item) => item.availability && item.availability !== 'available')) {
+      return NextResponse.json({ error: 'В образе есть недоступная или удалённая вещь' }, { status: 400 })
     }
+    const { error: replaceError } = await admin.rpc('replace_outfit_items', { p_outfit_id: id, p_item_ids: itemIds })
+    if (replaceError) return NextResponse.json({ error: replaceError.message }, { status: 500 })
   }
   let notification_warning: string | undefined
   if (parsed.data.proposal_status && process.env.TELEGRAM_BOT_TOKEN && allowedTelegramUserIds()[1]) {

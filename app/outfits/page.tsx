@@ -132,25 +132,25 @@ export default function OutfitsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f6f0e6] text-[#1e3026]">
+    <main className="min-h-screen bg-[var(--color-bg)] text-[var(--color-fg)]">
       <div className="mx-auto max-w-5xl px-4 pb-32 pt-[max(24px,env(safe-area-inset-top))] sm:px-6">
         <header className="mb-7 flex items-start justify-between gap-4">
           <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#817b70]">Мои сочетания</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#6f6a61]">Мои сочетания</p>
             <h1 className="text-4xl font-bold leading-none tracking-[-0.04em]">Образы</h1>
-            <p className="mt-2 text-sm text-[#817b70]">{loading ? 'Загружаем…' : `${visibleOutfits.length} сохранено`}</p>
+            <p className="mt-2 text-sm text-[#6f6a61]">{loading ? 'Загружаем…' : `${visibleOutfits.length} сохранено`}</p>
           </div>
-          <button onClick={() => showForm ? closeForm() : setShowForm(true)} className="shrink-0 rounded-full bg-[#1f422f] px-4 py-3 text-sm font-medium text-white shadow-sm active:scale-95">
+          <button onClick={() => showForm ? closeForm() : setShowForm(true)} className="shrink-0 rounded-full bg-[var(--color-ai)] px-4 py-3 text-sm font-medium text-white shadow-sm active:scale-95">
             {showForm ? 'Закрыть' : '+ Собрать'}
           </button>
         </header>
 
         {showForm && (
           <form onSubmit={handleSubmit} className="mb-8 rounded-[24px] bg-[#faf8f4] p-4 shadow-[0_8px_30px_rgba(41,37,31,0.08)] sm:p-6">
-            {editingId && <div className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 flex items-center justify-between border-b border-[#ddd7cc] bg-[#faf8f4]/95 px-4 py-3 backdrop-blur"><button type="button" onClick={closeForm} className="text-sm font-medium">Отмена</button><button type="submit" disabled={saving || selectedItemIds.length < 2} className="rounded-lg bg-[#1f422f] px-4 py-2 text-sm font-semibold text-white disabled:opacity-35">Сохранить</button></div>}
+            {editingId && <div className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 flex items-center justify-between border-b border-[#ddd7cc] bg-[#faf8f4]/95 px-4 py-3 backdrop-blur"><button type="button" onClick={closeForm} className="text-sm font-medium">Отмена</button><button type="submit" disabled={saving || selectedItemIds.length < 2} className="rounded-lg bg-[var(--color-ai)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-35">Сохранить</button></div>}
             <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-[104px_minmax(0,1fr)]">
               <div className="overflow-hidden rounded-2xl bg-[#ece7de]">
-                {selectedItems.length ? <OutfitCollage items={selectedItems} /> : <div className="flex aspect-square items-center justify-center px-3 text-center text-xs text-[#8c867b]">Выберите вещи</div>}
+                {selectedItems.length ? <OutfitCollage items={selectedItems} /> : <div className="flex aspect-square items-center justify-center px-3 text-center text-xs text-[#6f6a61]">Выберите вещи</div>}
               </div>
               <div className="min-w-0 space-y-2">
                 <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder="Название образа" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#65786d]" />
@@ -158,7 +158,7 @@ export default function OutfitsPage() {
                 <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} placeholder="Записка к образу" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#65786d]" />
                 {!editingId && role === 'owner' && <label className="block text-xs font-medium text-[#686258]">Дата для календаря<input type="date" min={moscowDate()} value={plannedFor} onChange={(event) => setPlannedFor(event.target.value)} className="mt-1 block w-full min-w-0 rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /></label>}
                 {role === 'partner' && <><input value={authorName} onChange={(e) => setAuthorName(e.target.value)} required maxLength={60} placeholder="Твоё имя" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /><input value={partnerMessage} onChange={(e) => setPartnerMessage(e.target.value)} maxLength={300} placeholder="Короткое сообщение" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /></>}
-                <p className="text-xs text-[#817b70]">Выбрано: {selectedItems.length}</p>
+                <p className="text-xs text-[#6f6a61]">Выбрано: {selectedItems.length}</p>
               </div>
             </div>
 
@@ -192,16 +192,16 @@ export default function OutfitsPage() {
                 <OutfitCollage items={outfit.items} onExpand={() => setOpenedOutfit(outfit)} />
                 <div className="p-3 sm:p-4">
                   <div className="min-w-0">
-                    <div className="min-w-0"><h2 className="truncate font-semibold">{outfit.name}</h2><p className="mt-1 truncate text-xs text-[#817b70]">{outfit.suggested_by === 'partner' ? '💌 Предложение от любимого' : outfit.occasion || `${outfit.items.length} вещи`}</p></div>
+                    <div className="min-w-0"><h2 className="truncate font-semibold">{outfit.name}</h2><p className="mt-1 truncate text-xs text-[#6f6a61]">{outfit.suggested_by === 'partner' ? '💌 Предложение от любимого' : outfit.occasion || `${outfit.items.length} вещи`}</p></div>
                     <div className="mt-3 flex justify-end gap-3">
                       {role === 'owner' && <button onClick={() => startEdit(outfit)} className="text-[#52635a]" aria-label="Изменить образ"><PencilSimple size={20} /></button>}
                       {role === 'owner' && <button onClick={() => handleFavorite(outfit)} className="text-[#6f1820]" aria-label={outfit.is_favorite ? 'Убрать из избранного' : 'Добавить в избранное'}><Heart size={20} weight={outfit.is_favorite ? 'fill' : 'regular'} aria-hidden /></button>}
                       {role === 'owner' && <button onClick={() => handleDelete(outfit.id)} className="text-[#6f1820]" aria-label="Удалить образ"><X size={20} aria-hidden /></button>}
                     </div>
                   </div>
-                  {outfit.notes && <p className="mt-3 line-clamp-2 text-xs leading-5 text-[#746e64]">{outfit.notes}</p>}
-                  {outfit.suggested_by === 'partner' && <div className="mt-3 rounded-xl bg-[#f3ede4] p-3 text-xs"><p className="font-semibold">От {outfit.suggested_by_name || 'любимого'}</p>{outfit.partner_message && <p className="mt-1 text-[#746e64]">{outfit.partner_message}</p>}{role === 'owner' && outfit.proposal_status === 'pending' ? <div className="mt-3 flex flex-col gap-1 sm:grid sm:grid-cols-3"><button onClick={() => handleProposal(outfit, 'accepted')} className="rounded-lg bg-white px-2 py-2">Нравится</button><button onClick={() => handleProposal(outfit, 'will_wear')} className="rounded-lg bg-[#1f422f] px-2 py-2 text-white">Надену</button><button onClick={() => handleProposal(outfit, 'declined')} className="rounded-lg bg-white px-2 py-2">Не сейчас</button></div> : <p className="mt-2 font-medium">{outfit.owner_reaction || (outfit.proposal_status === 'pending' ? 'Ждёт ответа' : '')}</p>}</div>}
-                  {role === 'owner' && <label className="mt-3 block text-[10px] font-semibold uppercase tracking-wide text-[#817b70]">
+                  {outfit.notes && <p className="mt-3 line-clamp-2 text-xs leading-5 text-[#6f6a61]">{outfit.notes}</p>}
+                  {outfit.suggested_by === 'partner' && <div className="mt-3 rounded-xl bg-[#f3ede4] p-3 text-xs"><p className="font-semibold">От {outfit.suggested_by_name || 'любимого'}</p>{outfit.partner_message && <p className="mt-1 text-[#6f6a61]">{outfit.partner_message}</p>}{role === 'owner' && outfit.proposal_status === 'pending' ? <div className="mt-3 flex flex-col gap-1 sm:grid sm:grid-cols-3"><button onClick={() => handleProposal(outfit, 'accepted')} className="rounded-lg bg-white px-2 py-2">Нравится</button><button onClick={() => handleProposal(outfit, 'will_wear')} className="rounded-lg bg-[var(--color-ai)] px-2 py-2 text-white">Надену</button><button onClick={() => handleProposal(outfit, 'declined')} className="rounded-lg bg-white px-2 py-2">Не сейчас</button></div> : <p className="mt-2 font-medium">{outfit.owner_reaction || (outfit.proposal_status === 'pending' ? 'Ждёт ответа' : '')}</p>}</div>}
+                  {role === 'owner' && <label className="mt-3 block text-[10px] font-semibold uppercase tracking-wide text-[#6f6a61]">
                     Запланировать
                     <input type="date" min={moscowDate()} value={outfit.planned_for || ''} onChange={(event) => handlePlan(outfit, event.target.value)} className="mt-1 block w-full min-w-0 rounded-lg border border-[#ddd7cc] bg-white px-2 py-2 text-xs font-normal normal-case tracking-normal" />
                   </label>}
@@ -210,10 +210,10 @@ export default function OutfitsPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-[24px] border border-[#ded8cd] bg-[#faf8f4] px-6 py-14 text-center text-sm text-[#817b70]">Соберите первый образ из вещей гардероба</div>
+          <div className="rounded-[24px] border border-[#ded8cd] bg-[#faf8f4] px-6 py-14 text-center text-sm text-[#6f6a61]">Соберите первый образ из вещей гардероба</div>
         )}
       </div>
-      {openedOutfit && <div className="fixed inset-0 z-50 flex items-end bg-black/45 p-3 sm:items-center sm:justify-center" onClick={() => setOpenedOutfit(null)}><section className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-[28px] bg-[#fffaf2] p-5" onClick={(event) => event.stopPropagation()}><div className="mb-4 flex items-center justify-between gap-3"><h2 className="truncate text-xl font-bold">{openedOutfit.name}</h2><button type="button" onClick={() => setOpenedOutfit(null)} className="h-10 w-10 shrink-0 rounded-full bg-[#eee9df] text-xl" aria-label="Закрыть">×</button></div><div className="grid grid-cols-2 gap-3">{openedOutfit.items.map((item) => <div key={item.id} className="overflow-hidden rounded-2xl bg-white">{item.photo_url && <FastImage src={item.photo_url} alt={item.custom_name || item.category} className="aspect-square w-full object-cover" />}<p className="p-3 text-sm font-semibold">{item.custom_name || item.description || item.subcategory || item.category}</p></div>)}</div></section></div>}
+      {openedOutfit && <div className="fixed inset-0 z-50 flex items-end bg-black/45 p-3 sm:items-center sm:justify-center" onClick={() => setOpenedOutfit(null)}><section className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-[28px] bg-[var(--color-surface)] p-5" onClick={(event) => event.stopPropagation()}><div className="mb-4 flex items-center justify-between gap-3"><h2 className="truncate text-xl font-bold">{openedOutfit.name}</h2><button type="button" onClick={() => setOpenedOutfit(null)} className="h-10 w-10 shrink-0 rounded-full bg-[#eee9df] text-xl" aria-label="Закрыть">×</button></div><div className="grid grid-cols-2 gap-3">{openedOutfit.items.map((item) => <div key={item.id} className="overflow-hidden rounded-2xl bg-white">{item.photo_url && <FastImage src={item.photo_url} alt={item.custom_name || item.category} className="aspect-square w-full object-cover" />}<p className="p-3 text-sm font-semibold">{item.custom_name || item.description || item.subcategory || item.category}</p></div>)}</div></section></div>}
     </main>
   )
 }

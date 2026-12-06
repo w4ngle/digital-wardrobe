@@ -82,8 +82,14 @@ export default function Home() {
   }
 
   const handleFavorite = async (item: Item) => {
-    const updated = await updateItem(item.id, { is_favorite: !item.is_favorite })
-    setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
+    try {
+      const updated = await updateItem(item.id, { is_favorite: !item.is_favorite })
+      setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
+    } catch (error) {
+      console.error('Ошибка избранного:', error)
+      setNotice('Не удалось сохранить избранное')
+      window.setTimeout(() => setNotice(''), 3500)
+    }
   }
 
   const handleWear = async (item: Item) => {
@@ -102,12 +108,18 @@ export default function Home() {
   const handleAvailability = async (item: Item, availability: NonNullable<Item['availability']>) => {
     const returnAt = new Date()
     returnAt.setDate(returnAt.getDate() + 2)
-    const updated = await updateItem(item.id, {
-      availability,
-      laundry_return_at: availability === 'laundry' ? returnAt.toISOString() : null,
-      ...(availability === 'available' ? { wears_since_wash: 0 } : {}),
-    })
-    setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
+    try {
+      const updated = await updateItem(item.id, {
+        availability,
+        laundry_return_at: availability === 'laundry' ? returnAt.toISOString() : null,
+        ...(availability === 'available' ? { wears_since_wash: 0 } : {}),
+      })
+      setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
+    } catch (error) {
+      console.error('Ошибка статуса вещи:', error)
+      setNotice('Не удалось сохранить статус вещи')
+      window.setTimeout(() => setNotice(''), 3500)
+    }
   }
 
   const handleSnooze = async (item: Item, days: number | null) => {
@@ -142,8 +154,14 @@ export default function Home() {
   }
 
   const handleUnavailableReason = async (item: Item, unavailable_reason: string | null) => {
-    const updated = await updateItem(item.id, { unavailable_reason })
-    setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
+    try {
+      const updated = await updateItem(item.id, { unavailable_reason })
+      setItems((current) => current.map((candidate) => candidate.id === item.id ? updated : candidate))
+    } catch (error) {
+      console.error('Ошибка причины недоступности:', error)
+      setNotice('Не удалось сохранить причину')
+      window.setTimeout(() => setNotice(''), 3500)
+    }
   }
 
   const handleClearDemo = async () => {
@@ -174,17 +192,17 @@ export default function Home() {
   }, [filteredItems.length, visibleCount])
 
   return (
-    <main className="min-h-screen bg-[#f6f0e6] text-[#1e3026]">
+    <main className="min-h-screen bg-[var(--color-bg)] text-[var(--color-fg)]">
       <div className="mx-auto max-w-6xl px-4 pb-32 pt-[max(24px,env(safe-area-inset-top))] sm:px-6">
         <header className="mb-7 flex items-start justify-between gap-4">
           <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#817b70]">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#6f6a61]">
               Личный гардероб
             </p>
-            <h1 className="text-4xl font-bold leading-none tracking-[-0.04em] text-[#1e3026] sm:text-5xl">
+            <h1 className="text-4xl font-bold leading-none tracking-[-0.04em] text-[var(--color-fg)] sm:text-5xl">
               Гардероб
             </h1>
-            <p className="mt-2 text-sm text-[#817b70]">
+            <p className="mt-2 text-sm text-[#6f6a61]">
               {loading ? 'Загружаем вещи…' : `${items.length} ${items.length === 1 ? 'вещь' : items.length > 1 && items.length < 5 ? 'вещи' : 'вещей'}`}
             </p>
           </div>
@@ -192,7 +210,7 @@ export default function Home() {
           {!showForm && (
             <button
               onClick={() => setShowForm(true)}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1f422f] text-white shadow-sm transition active:scale-95"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-ai)] text-white shadow-sm transition active:scale-95"
               aria-label="Добавить вещь"
             >
               <Plus size={22} aria-hidden />
@@ -211,7 +229,7 @@ export default function Home() {
 
         {!loading && demoItems.length > 0 && <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-[#e5ece7] px-4 py-3 text-xs text-[#52635a]"><span>Демо-гардероб: {demoItems.length} вещей для знакомства с приложением</span><button type="button" onClick={handleClearDemo} className="shrink-0 font-semibold underline">Очистить</button></div>}
 
-        <button type="button" onClick={() => { setFavoritesOnly((value) => !value); setVisibleCount(30) }} aria-pressed={favoritesOnly} className={`mb-4 min-h-11 rounded-full px-4 py-2 text-sm font-semibold transition ${favoritesOnly ? 'bg-[#1f422f] text-white' : 'border border-[#ddd7cc] bg-[#faf8f4] text-[#686258]'}`}>♡ Избранное</button>
+        <button type="button" onClick={() => { setFavoritesOnly((value) => !value); setVisibleCount(30) }} aria-pressed={favoritesOnly} className={`mb-4 min-h-11 rounded-full px-4 py-2 text-sm font-semibold transition ${favoritesOnly ? 'bg-[var(--color-ai)] text-white' : 'border border-[#ddd7cc] bg-[#faf8f4] text-[#686258]'}`}>♡ Избранное</button>
 
         <ItemFilters
           category={filterCategory}
@@ -240,7 +258,7 @@ export default function Home() {
             <p className="mb-2 font-medium text-[#454139]">
               {items.length === 0 ? 'Ваш гардероб пока пуст' : 'Ничего не найдено'}
             </p>
-            <p className="text-sm text-[#8c867b]">
+            <p className="text-sm text-[#6f6a61]">
               {items.length === 0 ? 'Добавьте первую вещь, чтобы начать' : 'Попробуйте изменить фильтры'}
             </p>
           </div>
@@ -278,7 +296,7 @@ export default function Home() {
           onClose={() => setEditingItem(null)}
         />
       )}
-      {notice && <div role="status" className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-sm rounded-xl bg-[#1f422f] px-4 py-3 text-center text-sm font-semibold text-white shadow-lg">{notice}</div>}
+      {notice && <div role="status" className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-sm rounded-xl bg-[var(--color-ai)] px-4 py-3 text-center text-sm font-semibold text-white shadow-lg">{notice}</div>}
     </main>
   )
 }

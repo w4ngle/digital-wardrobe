@@ -197,18 +197,18 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} aria-busy={busy} className="space-y-5 rounded-[24px] border border-[#dfd4c4] bg-[#fffaf2] p-5 sm:p-6">
+    <form onSubmit={handleSubmit} aria-busy={busy} className="space-y-5 rounded-[24px] border border-[var(--color-line)] bg-[var(--color-surface)] p-5 sm:p-6">
       {error && <p role="alert" className="rounded-xl bg-[#f7e5e3] p-3 text-sm text-[#6f1820]">{error}</p>}
       <div>
-        <label className="mb-2 block text-sm font-semibold text-[#1e3026]">
+        <label className="mb-2 block text-sm font-semibold text-[var(--color-fg)]">
           Фото
         </label>
         <div className="grid grid-cols-2 gap-2">
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1f422f] px-3 py-3 text-center text-sm font-semibold text-white active:scale-[0.98]">
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--color-ai)] px-3 py-3 text-center text-sm font-semibold text-white active:scale-[0.98]">
             <Camera size={18} aria-hidden /> Сделать фото
             <input type="file" accept="image/*" capture="environment" onChange={handleFileChange} disabled={busy} className="sr-only" />
           </label>
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#cfc2b2] bg-[#f5ede2] px-3 py-3 text-center text-sm font-semibold text-[#1f422f] active:scale-[0.98]">
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#cfc2b2] bg-[#f5ede2] px-3 py-3 text-center text-sm font-semibold text-[var(--color-ai)] active:scale-[0.98]">
             <ImageSquare size={18} aria-hidden /> Из галереи
             <input type="file" accept="image/*" onChange={handleFileChange} disabled={busy} className="sr-only" />
           </label>
@@ -219,20 +219,20 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
             <FastImage
               src={photoPreview}
               alt="Превью"
-              className="h-full w-full rounded-xl border border-[#dfd4c4] object-cover"
+              className="h-full w-full rounded-xl border border-[var(--color-line)] object-cover"
             />
           </div>
-          <button type="button" onClick={handleRemoveBackground} disabled={busy || !photoFile} className="rounded-xl border border-[#cfc2b2] bg-white px-3 py-2 text-sm font-semibold text-[#1f422f] disabled:opacity-50">{removingBackground ? `Подготавливаю${backgroundProgress ? ` ${Math.round(backgroundProgress * 100)}%` : '…'}` : 'Убрать фон'}</button>
+          <button type="button" onClick={handleRemoveBackground} disabled={busy || !photoFile} className="rounded-xl border border-[#cfc2b2] bg-white px-3 py-2 text-sm font-semibold text-[var(--color-ai)] disabled:opacity-50">{removingBackground ? `Подготавливаю${backgroundProgress ? ` ${Math.round(backgroundProgress * 100)}%` : '…'}` : 'Убрать фон'}</button>
           </div>
         )}
-        {photoPreview && <button type="button" onClick={() => { setPhotoFile(null); setPhotoPreview(null); setAiMeta(null); setError('') }} disabled={busy} className="mt-3 rounded-xl border border-[#cfc2b2] px-3 py-3 text-sm font-semibold text-[#1f422f] disabled:opacity-50">Убрать фото</button>}
+        {photoPreview && <button type="button" onClick={() => { setPhotoFile(null); setPhotoPreview(null); setAiMeta(null); setError('') }} disabled={busy} className="mt-3 rounded-xl border border-[#cfc2b2] px-3 py-3 text-sm font-semibold text-[var(--color-ai)] disabled:opacity-50">Убрать фото</button>}
         {processingPhoto && <p role="status" className="mt-2 text-sm">Подготавливаю фото…</p>}
         {!photoPreview && <p className="mt-2 text-sm text-[#685f55]">Можно добавить вещь без фото и заполнить поля вручную.</p>}
-        {photoFile && <button type="button" onClick={handleAnalyzePhoto} disabled={busy} className="mt-3 w-full rounded-xl bg-[#e5ece7] px-3 py-3 text-sm font-semibold text-[#1f422f] disabled:opacity-50">{analyzing ? 'AI распознаёт вещь…' : 'Заполнить характеристики с AI'}</button>}
+        {photoFile && <button type="button" onClick={handleAnalyzePhoto} disabled={busy} className="mt-3 w-full rounded-xl bg-[#e5ece7] px-3 py-3 text-sm font-semibold text-[var(--color-ai)] disabled:opacity-50">{analyzing ? 'AI распознаёт вещь…' : 'Заполнить характеристики с AI'}</button>}
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-semibold text-[#1e3026]">
+        <label className="mb-2 block text-sm font-semibold text-[var(--color-fg)]">
           Категория
         </label>
         <select
@@ -245,7 +245,7 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
             setLayerRole(next === 'Верхняя одежда' ? 'Верхняя одежда' : ['Платье', 'Комплект', 'Купальник', 'Домашняя одежда'].includes(next) ? 'Самостоятельная вещь' : 'Базовый слой')
           }}
           required
-          className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[#1e3026]"
+          className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[var(--color-fg)]"
         >
           <option value="">Выберите категорию</option>
           {CATEGORIES.map((cat) => (
@@ -256,10 +256,10 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
         </select>
       </div>
 
-      {category && <div><label className="mb-2 block text-sm font-semibold text-[#1e3026]">Тип вещи</label><select value={subcategory} onChange={(e) => setSubcategory(e.target.value)} required className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[#1e3026]"><option value="">Выберите тип</option>{SUBCATEGORIES[category as keyof typeof SUBCATEGORIES].map((option) => <option key={option}>{option}</option>)}</select></div>}
+      {category && <div><label className="mb-2 block text-sm font-semibold text-[var(--color-fg)]">Тип вещи</label><select value={subcategory} onChange={(e) => setSubcategory(e.target.value)} required className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[var(--color-fg)]"><option value="">Выберите тип</option>{SUBCATEGORIES[category as keyof typeof SUBCATEGORIES].map((option) => <option key={option}>{option}</option>)}</select></div>}
 
       <div>
-        <label className="mb-2 block text-sm font-semibold text-[#1e3026]">
+        <label className="mb-2 block text-sm font-semibold text-[var(--color-fg)]">
           Цвет
         </label>
         <input
@@ -268,30 +268,30 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
           onChange={(e) => setColor(e.target.value)}
           required
           placeholder="Например: чёрный, синий"
-          className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[#1e3026] placeholder:text-[#9b9185]"
+          className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[var(--color-fg)] placeholder:text-[#9b9185]"
         />
       </div>
 
-      <div><label className="mb-2 block text-sm font-semibold text-[#1e3026]">Своё название <span className="font-normal text-[#81786d]">необязательно</span></label><input value={customName} onChange={(e) => setCustomName(e.target.value)} maxLength={80} placeholder="Например: любимый синий топ" className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[#1e3026] placeholder:text-[#9b9185]" /></div>
+      <div><label className="mb-2 block text-sm font-semibold text-[var(--color-fg)]">Своё название <span className="font-normal text-[#6f6a61]">необязательно</span></label><input value={customName} onChange={(e) => setCustomName(e.target.value)} maxLength={80} placeholder="Например: любимый синий топ" className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[var(--color-fg)] placeholder:text-[#9b9185]" /></div>
 
       <div className={`grid gap-4 ${supportsFit(category) ? 'grid-cols-2' : 'grid-cols-1'}`}>
-        {supportsFit(category) && <label className="text-sm font-semibold text-[#1e3026]">Посадка<select value={fit} onChange={(e) => setFit(e.target.value)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal">{FITS.map((option) => <option key={option}>{option}</option>)}</select></label>}
-        <label className="text-sm font-semibold text-[#1e3026]">Принт / фактура<select value={pattern} onChange={(e) => setPattern(e.target.value)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal">{PATTERNS.map((option) => <option key={option}>{option}</option>)}</select></label>
+        {supportsFit(category) && <label className="text-sm font-semibold text-[var(--color-fg)]">Посадка<select value={fit} onChange={(e) => setFit(e.target.value)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal">{FITS.map((option) => <option key={option}>{option}</option>)}</select></label>}
+        <label className="text-sm font-semibold text-[var(--color-fg)]">Принт / фактура<select value={pattern} onChange={(e) => setPattern(e.target.value)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal">{PATTERNS.map((option) => <option key={option}>{option}</option>)}</select></label>
       </div>
 
-      {supportsLength(category, subcategory) && <label className="block text-sm font-semibold text-[#1e3026]">Длина<select value={length} onChange={(e) => setLength(e.target.value)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal"><option value="">Не указывать</option>{LENGTHS.map((option) => <option key={option}>{option}</option>)}</select></label>}
+      {supportsLength(category, subcategory) && <label className="block text-sm font-semibold text-[var(--color-fg)]">Длина<select value={length} onChange={(e) => setLength(e.target.value)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal"><option value="">Не указывать</option>{LENGTHS.map((option) => <option key={option}>{option}</option>)}</select></label>}
 
-      {category === 'Верх' && <label className="block text-sm font-semibold text-[#1e3026]">Роль в образе<select value={layerRole} onChange={(e) => setLayerRole(e.target.value)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal">{LAYER_ROLES.map((option) => <option key={option}>{option}</option>)}</select></label>}
+      {category === 'Верх' && <label className="block text-sm font-semibold text-[var(--color-fg)]">Роль в образе<select value={layerRole} onChange={(e) => setLayerRole(e.target.value)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal">{LAYER_ROLES.map((option) => <option key={option}>{option}</option>)}</select></label>}
 
       {supportsSeason(category) && <div>
-        <label className="mb-2 block text-sm font-semibold text-[#1e3026]">
+        <label className="mb-2 block text-sm font-semibold text-[var(--color-fg)]">
           Сезон
         </label>
         <select
           value={season}
           onChange={(e) => setSeason(e.target.value)}
           required
-          className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[#1e3026]"
+          className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[var(--color-fg)]"
         >
           <option value="">Выберите сезон</option>
           {SEASONS.map((s) => (
@@ -303,14 +303,14 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
       </div>}
 
       <div>
-        <label className="mb-2 block text-sm font-semibold text-[#1e3026]">
+        <label className="mb-2 block text-sm font-semibold text-[var(--color-fg)]">
           Стиль
         </label>
         <select
           value={style}
           onChange={(e) => setStyle(e.target.value)}
           required
-          className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[#1e3026]"
+          className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[var(--color-fg)]"
         >
           <option value="">Выберите стиль</option>
           {STYLES.map((st) => (
@@ -322,7 +322,7 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-semibold text-[#1e3026]">
+        <label className="mb-2 block text-sm font-semibold text-[var(--color-fg)]">
           Описание
         </label>
         <input
@@ -330,15 +330,15 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Краткое описание вещи"
-          className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[#1e3026] placeholder:text-[#9b9185]"
+          className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[var(--color-fg)] placeholder:text-[#9b9185]"
         />
       </div>
 
-      <details className="rounded-2xl border border-[#dfd4c4] bg-white p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-[#1e3026]">Дополнительные характеристики</summary>
+      <details className="rounded-2xl border border-[var(--color-line)] bg-white p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-[var(--color-fg)]">Дополнительные характеристики</summary>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {supportsWarmth(category) && <div>
-          <label className="mb-2 block text-sm font-semibold text-[#1e3026]">
+          <label className="mb-2 block text-sm font-semibold text-[var(--color-fg)]">
             Теплота (1-5)
           </label>
           <input
@@ -347,13 +347,13 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
             max="5"
             value={Number.isNaN(warmth) ? '' : warmth}
             onChange={(e) => setWarmth(e.target.value === '' ? Number.NaN : e.target.valueAsNumber)}
-            className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[#1e3026]"
+            className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[var(--color-fg)]"
           />
-          <p className="mt-1 text-xs text-[#81786d]">1 — лёгкая, 5 — тёплая</p>
+          <p className="mt-1 text-xs text-[#6f6a61]">1 — лёгкая, 5 — тёплая</p>
         </div>}
 
         <div>
-          <label className="mb-2 block text-sm font-semibold text-[#1e3026]">
+          <label className="mb-2 block text-sm font-semibold text-[var(--color-fg)]">
             Формальность (1-5)
           </label>
           <input
@@ -363,21 +363,21 @@ export default function ItemForm({ onSubmit, onCancel }: ItemFormProps) {
             required
             value={Number.isNaN(formality) ? '' : formality}
             onChange={(e) => setFormality(e.target.value === '' ? Number.NaN : e.target.valueAsNumber)}
-            className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[#1e3026]"
+            className="w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 text-[var(--color-fg)]"
           />
-          <p className="mt-1 text-xs text-[#81786d]">1 — спорт/дом, 5 — деловой</p>
+          <p className="mt-1 text-xs text-[#6f6a61]">1 — спорт/дом, 5 — деловой</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="text-sm font-semibold text-[#1e3026]">Комфорт (1–5)<input type="number" min="1" max="5" required value={Number.isNaN(comfort) ? '' : comfort} onChange={(e) => setComfort(e.target.value === '' ? Number.NaN : e.target.valueAsNumber)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal" /></label>
-        <label className="text-sm font-semibold text-[#1e3026]">Уверенность (1–5)<input type="number" min="1" max="5" required value={Number.isNaN(confidence) ? '' : confidence} onChange={(e) => setConfidence(e.target.value === '' ? Number.NaN : e.target.valueAsNumber)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal" /></label>
+        <label className="text-sm font-semibold text-[var(--color-fg)]">Комфорт (1–5)<input type="number" min="1" max="5" required value={Number.isNaN(comfort) ? '' : comfort} onChange={(e) => setComfort(e.target.value === '' ? Number.NaN : e.target.valueAsNumber)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal" /></label>
+        <label className="text-sm font-semibold text-[var(--color-fg)]">Уверенность (1–5)<input type="number" min="1" max="5" required value={Number.isNaN(confidence) ? '' : confidence} onChange={(e) => setConfidence(e.target.value === '' ? Number.NaN : e.target.valueAsNumber)} className="mt-2 w-full rounded-xl border border-[#cfc2b2] bg-white px-3 py-3 font-normal" /></label>
       </div>
 
       <div className="space-y-3 rounded-2xl bg-[#f3ede4] p-4">
-        <label className="flex items-start gap-3 text-sm leading-5"><input type="checkbox" checked={needsUnderlayer} onChange={(e) => setNeedsUnderlayer(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0" /><span><strong className="block">Нужен особый нижний слой</strong><span className="block text-xs text-[#81786d]">Например, вещь просвечивает</span></span></label>
+        <label className="flex items-start gap-3 text-sm leading-5"><input type="checkbox" checked={needsUnderlayer} onChange={(e) => setNeedsUnderlayer(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0" /><span><strong className="block">Нужен особый нижний слой</strong><span className="block text-xs text-[#6f6a61]">Например, вещь просвечивает</span></span></label>
         {(category === 'Обувь' || category === 'Верхняя одежда') && <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={rainSafe} onChange={(e) => setRainSafe(e.target.checked)} className="h-5 w-5" /><span><strong>Подходит для дождя</strong></span></label>}
-        {(category === 'Обувь' || category === 'Верхняя одежда' || category === 'Аксессуар') && <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={frostSuitable} onChange={(e) => setFrostSuitable(e.target.checked)} className="h-5 w-5" /><span><strong>Подходит для сильного мороза</strong><small className="block text-xs font-normal text-[#81786d]">Ниже 0°</small></span></label>}
+        {(category === 'Обувь' || category === 'Верхняя одежда' || category === 'Аксессуар') && <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={frostSuitable} onChange={(e) => setFrostSuitable(e.target.checked)} className="h-5 w-5" /><span><strong>Подходит для сильного мороза</strong><small className="block text-xs font-normal text-[#6f6a61]">Ниже 0°</small></span></label>}
         {['Верх', 'Низ', 'Комплект', 'Обувь', 'Верхняя одежда'].includes(category) && <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={trainingSuitable} onChange={(e) => setTrainingSuitable(e.target.checked)} className="h-5 w-5" /><span><strong>Подходит для тренировки</strong></span></label>}
       </div>
       </details>

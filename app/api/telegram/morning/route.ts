@@ -42,7 +42,7 @@ export async function GET(request: Request) {
     if (!forecastResponse.ok) throw new Error('Weather service error')
     const forecast = await forecastResponse.json()
     const temperature = forecast.current.temperature_2m
-    weather = temperature >= 26 ? 'Жарко' : temperature >= 18 ? 'Тепло' : temperature <= 5 ? 'Холодно' : 'Прохладно'
+    weather = temperature >= 26 ? 'Жарко' : temperature >= 18 ? 'Тепло' : temperature < 0 ? 'Мороз' : temperature <= 5 ? 'Холодно' : 'Прохладно'
     rain = forecast.current.weather_code >= 51 || forecast.daily.precipitation_probability_max[0] >= 50
   } catch { /* use seasonal-neutral fallback */ }
   const preferences = (rated || []).reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights: Record<string, number> }>((value, saved) => {

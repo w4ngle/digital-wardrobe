@@ -11,7 +11,7 @@ export default function OutfitCollage({ items, onExpand }: { items: Item[], onEx
           {item.photo_url ? (
             <FastImage src={item.photo_url} alt={item.description || `${item.color}, ${item.category.toLowerCase()}`} className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center px-2 text-center text-xs text-[#8c867b]">{item.category}</div>
+            <div className="flex h-full items-center justify-center px-2 text-center text-xs text-[#6f6a61]">{item.category}</div>
           )}
           {index === 3 && items.length > 4 && (onExpand
             ? <button type="button" onClick={(event) => { event.stopPropagation(); onExpand() }} className="absolute inset-0 flex items-center justify-center bg-[#26372f]/65 text-xl font-semibold text-white" aria-label={`Показать ещё ${items.length - 4} вещей`}>+{items.length - 4}</button>

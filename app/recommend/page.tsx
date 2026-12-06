@@ -177,26 +177,26 @@ export default function RecommendPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f6f0e6] text-[#1e3026]">
+    <main className="min-h-screen bg-[var(--color-bg)] text-[var(--color-fg)]">
       <div className="mx-auto max-w-3xl px-4 pb-32 pt-[max(24px,env(safe-area-inset-top))] sm:px-6">
         <header className="mb-7">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#81786d]">Личный стилист</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#6f6a61]">Личный стилист</p>
           <h1 className="text-4xl font-bold leading-none tracking-[-0.04em]">Что надеть?</h1>
-          <p className="mt-2 text-sm text-[#817b70]">Подберём сочетание по погоде, стилю и поводу</p>
+          <p className="mt-2 text-sm text-[#6f6a61]">Подберём сочетание по погоде, стилю и поводу</p>
         </header>
 
-        <section className="space-y-5 rounded-[24px] border border-[#dfd4c4] bg-[#fffaf2] p-4 sm:p-6">
-          <div><h2 className="mb-3 text-sm font-semibold">Куда</h2><Choice values={OCCASIONS} value={occasion} onChange={setOccasion} /><p className="mt-2 text-xs leading-5 text-[#817b70]">{OCCASION_DESCRIPTIONS[occasion]}</p></div>
-          <div><h2 className="mb-3 text-sm font-semibold">Погода</h2><Choice values={WEATHER} value={weather} onChange={setWeather} /><p className="mt-2 text-xs leading-5 text-[#817b70]">{WEATHER_DESCRIPTIONS[weather]}</p></div>
+        <section className="space-y-5 rounded-[24px] border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6">
+          <div><h2 className="mb-3 text-sm font-semibold">Куда</h2><Choice values={OCCASIONS} value={occasion} onChange={setOccasion} /><p className="mt-2 text-xs leading-5 text-[#6f6a61]">{OCCASION_DESCRIPTIONS[occasion]}</p></div>
+          <div><h2 className="mb-3 text-sm font-semibold">Погода</h2><Choice values={WEATHER} value={weather} onChange={setWeather} /><p className="mt-2 text-xs leading-5 text-[#6f6a61]">{WEATHER_DESCRIPTIONS[weather]}</p></div>
           <div><h2 className="mb-3 text-sm font-semibold">Настроение</h2><Choice values={STYLES} value={style} onChange={setStyle} /></div>
           <label className="block text-sm font-semibold">Собрать с конкретной вещью<select value={requiredItemId} onChange={(event) => setRequiredItemId(event.target.value)} className="mt-2 w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-3 font-normal"><option value="">Не важно</option>{items.filter((item) => !item.availability || item.availability === 'available').map((item) => <option key={item.id} value={item.id}>{item.custom_name || item.description || `${item.subcategory || item.category} · ${item.color}`}</option>)}</select></label>
           <label className="flex items-center gap-3 rounded-2xl bg-[#f3ede4] p-3 text-sm font-medium"><input type="checkbox" checked={rediscover} onChange={(event) => setRediscover(event.target.checked)} className="h-5 w-5" />Добавить вещи, которые давно не носились</label>
-          <button type="button" disabled={loading || aiLoading || items.length < 2} onClick={handleAiRecommend} className="w-full rounded-full bg-[#1f422f] px-4 py-3.5 font-semibold text-white disabled:opacity-35">{loading ? 'Загружаем гардероб…' : aiLoading ? 'Подбираем…' : 'Показать варианты'}</button>
+          <button type="button" disabled={loading || aiLoading || items.length < 2} onClick={handleAiRecommend} className="w-full rounded-full bg-[var(--color-ai)] px-4 py-3.5 font-semibold text-white disabled:opacity-35">{loading ? 'Загружаем гардероб…' : aiLoading ? 'Подбираем…' : 'Показать варианты'}</button>
           {aiUsed && <p className="text-center text-xs text-[#65786d]">Первый вариант подобран AI и проверен правилами гардероба</p>}
         </section>
 
         {!results.length && !loading && (
-          <div className="mt-6 rounded-[20px] border border-[#ded8cd] px-5 py-8 text-center text-sm text-[#817b70]">
+          <div className="mt-6 rounded-[20px] border border-[#ded8cd] px-5 py-8 text-center text-sm text-[#6f6a61]">
             {items.length < 2 ? 'Добавьте хотя бы две вещи в гардероб' : 'Выберите параметры — мы предложим до трёх вариантов'}
           </div>
         )}
@@ -235,7 +235,7 @@ export default function RecommendPage() {
                   <div className="flex justify-center gap-1" aria-label="Оценка образа от 1 до 5">
                     {[1, 2, 3, 4, 5].map((score) => <button key={score} type="button" onClick={() => void handleScore(result, index, score)} disabled={Boolean(rated[index]) || ratingPending === index} className={`text-2xl leading-none transition-transform active:scale-90 disabled:opacity-70 ${scored[index] && score <= scored[index] ? 'text-[#b27a2d]' : 'text-[#cfc5b7]'}`} aria-label={`Оценить на ${score}`}>★</button>)}
                   </div>
-                  {scoreSaved[index] && <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-[#1f422f]" role="status"><span aria-hidden>✓</span> Оценка сохранена</p>}
+                  {scoreSaved[index] && <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--color-ai)]" role="status"><span aria-hidden>✓</span> Оценка сохранена</p>}
                 </div>
                 {dislikeIndex === index && <div className="mt-3 rounded-2xl bg-[#f3ede4] p-3"><p className="mb-2 text-xs font-semibold">Что не подошло? Можно выбрать причину</p><div className="flex flex-wrap gap-2">{['Не нравится сочетание', 'Не по погоде', 'Не по случаю', 'Неудобно', 'Не хочу эту вещь сегодня'].map((reason) => <button type="button" key={reason} onClick={() => setDislikeReasons((current) => current.includes(reason) ? current.filter((value) => value !== reason) : [...current, reason])} className={`rounded-full px-3 py-2 text-[11px] ${dislikeReasons.includes(reason) ? 'bg-[#6f1820] text-white' : 'bg-white text-[#686258]'}`}>{reason}</button>)}</div><button type="button" onClick={() => void submitLowScore(result, index)} disabled={ratingPending === index} className="mt-3 w-full rounded-xl bg-[#6f1820] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{ratingPending === index ? 'Сохраняем…' : 'Сохранить оценку'}</button></div>}
               </div>

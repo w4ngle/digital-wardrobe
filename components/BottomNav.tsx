@@ -34,7 +34,7 @@ export default function BottomNav() {
               key={link.href}
               href={link.href}
               className={`flex flex-col items-center gap-1 px-1 py-2 text-center text-[10px] font-medium transition ${
-                active ? 'text-[#1f422f]' : 'text-[#717171]'
+                active ? 'text-[var(--color-ai)]' : 'text-[#717171]'
               }`}
             >
               <Icon size={21} weight={active ? 'fill' : 'regular'} aria-hidden />
