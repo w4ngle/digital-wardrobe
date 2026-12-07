@@ -1,0 +1,12 @@
+# Local artifacts and test evidence — not needed in a production deployment
+output/
+tmp/
+video/qa-*.png
+scripts/
+AGENTS.md
+
+# Local-only project files
+.codex/
+.agents/
+.env*
+!.env.example
