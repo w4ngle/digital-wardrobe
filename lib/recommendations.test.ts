@@ -186,6 +186,20 @@ describe('recommendOutfits', () => {
     expect(picked?.items.map((candidate) => candidate.id).sort()).toEqual(['bottom-2', 'top-2'])
   })
 
+  it('keeps daily Telegram selection stable for a day and rotates it on the next day', () => {
+    const candidates = [
+      { items: [item('top-a', 'Верх', 'белый'), item('bottom-a', 'Низ', 'черный')], reason: '', score: 10 },
+      { items: [item('top-b', 'Верх', 'серый'), item('bottom-b', 'Низ', 'синий')], reason: '', score: 9 },
+      { items: [item('top-c', 'Верх', 'бордовый'), item('bottom-c', 'Низ', 'бежевый')], reason: '', score: 8 },
+    ]
+    const first = pickDailyOutfit(candidates, [], new Date('2026-12-01T12:00:00+03:00'))
+    const sameDay = pickDailyOutfit(candidates, [], new Date('2026-12-01T12:00:00+03:00'))
+    const nextDay = pickDailyOutfit(candidates, [[...first!.items.map((item) => item.id)]], new Date('2026-12-02T12:00:00+03:00'))
+
+    expect(nextDay?.items.map((item) => item.id)).not.toEqual(first?.items.map((item) => item.id))
+    expect(sameDay?.items.map((item) => item.id)).toEqual(first?.items.map((item) => item.id))
+  })
+
   it('excludes unavailable items and learns from ratings', () => {
     const unavailable = { ...item('top-best', 'Верх', 'белый'), availability: 'laundry' as const }
     const [result] = recommendOutfits([

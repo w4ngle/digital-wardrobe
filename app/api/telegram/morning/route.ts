@@ -22,7 +22,8 @@ export async function GET(request: Request) {
   const [{ data: items, error }, { data: rated }, { data: recentSessions }, { data: trips }] = await Promise.all([
     admin.from('items').select('*'),
     admin.from('outfits').select('rating, feedback_reasons, outfit_items(item_id)').not('rating', 'is', null).order('created_at', { ascending: false }).limit(200),
-    admin.from('telegram_widget_sessions').select('item_ids').order('created_at', { ascending: false }).limit(7),
+    // Keep enough history to rotate daily outfits across a longer cycle.
+    admin.from('telegram_widget_sessions').select('item_ids').order('created_at', { ascending: false }).limit(30),
     admin.from('trips').select('details').order('created_at', { ascending: false }).limit(10),
   ])
   if (error) return new Response(error.message, { status: 500 })
@@ -57,7 +58,11 @@ export async function GET(request: Request) {
     return value
   }, { itemScores: {}, rejectedCombos: [], featureWeights: {} })
   const candidates = recommendOutfits(uniqueDemoItems(items || []), { occasion: 'На каждый день', weather, style: 'Повседневный', rain }, 12, preferences)
-  const outfit = pickDailyOutfit(candidates, (recentSessions || []).map((session) => session.item_ids || []))
+  const outfit = pickDailyOutfit(
+    candidates,
+    (recentSessions || []).map((session) => session.item_ids || []),
+    new Date(`${moscowDate()}T12:00:00+03:00`),
+  )
   if (!outfit) return Response.json({ ok: true, skipped: 'not enough items' })
 
   const requestData = { occasion: 'На каждый день' as const, weather, style: 'Повседневный', rain }
