@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { allowedTelegramUserIds, hasOwnerSession } from '@/lib/telegram-auth'
+import { allowedTelegramUserIds, hasOwnerSession, hasValidSession } from '@/lib/telegram-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { z } from 'zod'
 
@@ -17,9 +17,13 @@ const OutfitUpdate = z.object({
 })
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!await hasOwnerSession()) return NextResponse.json({ error: 'Изменять сохранённые образы может только владелица' }, { status: 403 })
+  if (!await hasValidSession()) return NextResponse.json({ error: 'Доступ запрещён' }, { status: 403 })
   const parsed = OutfitUpdate.safeParse(await request.json())
   if (!parsed.success) return NextResponse.json({ error: 'Проверьте данные образа' }, { status: 400 })
+
+  if ((parsed.data.proposal_status !== undefined || parsed.data.owner_reaction !== undefined) && !await hasOwnerSession()) {
+    return NextResponse.json({ error: 'Ответить на предложение может только получательница' }, { status: 403 })
+  }
 
   const { id } = await params
   const admin = getSupabaseAdmin()
@@ -51,7 +55,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 }
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!await hasOwnerSession()) return NextResponse.json({ error: 'Удалять образы может только владелица' }, { status: 403 })
+  if (!await hasValidSession()) return NextResponse.json({ error: 'Доступ запрещён' }, { status: 403 })
 
   const { id } = await params
   const { error } = await getSupabaseAdmin().from('outfits').delete().eq('id', id)

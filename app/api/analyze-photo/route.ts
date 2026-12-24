@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { describeImage } from '@/lib/ai/provider'
-import { hasOwnerSession } from '@/lib/telegram-auth'
+import { hasValidSession } from '@/lib/telegram-auth'
 
 export async function POST(req: NextRequest) {
-  if (!await hasOwnerSession()) {
+  if (!await hasValidSession()) {
     return NextResponse.json({ error: 'Доступ запрещён' }, { status: 401 })
   }
 

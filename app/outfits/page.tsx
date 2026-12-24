@@ -23,6 +23,7 @@ export default function OutfitsPage() {
   const [role, setRole] = useState<'owner' | 'partner'>('owner')
   const [authorName, setAuthorName] = useState('')
   const [partnerMessage, setPartnerMessage] = useState('')
+  const [propose, setPropose] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [openedOutfit, setOpenedOutfit] = useState<OutfitWithItems | null>(null)
   const [itemQuery, setItemQuery] = useState('')
@@ -66,7 +67,7 @@ export default function OutfitsPage() {
 
   function closeForm() {
     if (formDirty && !confirm('Закрыть без сохранения изменений?')) return
-    setShowForm(false); setEditingId(null); setSelectedItemIds([]); setName(''); setOccasion(''); setNotes(''); setPlannedFor('')
+    setShowForm(false); setPropose(false); setEditingId(null); setSelectedItemIds([]); setName(''); setOccasion(''); setNotes(''); setPlannedFor('')
   }
 
   function toggleItem(id: string) {
@@ -86,13 +87,14 @@ export default function OutfitsPage() {
     try {
       const saved = editingId
         ? await editOutfit(editingId, { name, occasion: occasion.trim() || null, notes: notes.trim() || null, itemIds: selectedItemIds })
-        : await createOutfit({ name, occasion: occasion.trim() || null, notes: notes.trim() || null, planned_for: plannedFor || null, suggested_by_name: role === 'partner' ? authorName.trim() : null, partner_message: role === 'partner' ? partnerMessage.trim() || null : null }, selectedItemIds)
+        : await createOutfit({ name, occasion: occasion.trim() || null, notes: notes.trim() || null, planned_for: plannedFor || null, suggested_by_name: propose ? authorName.trim() : null, partner_message: propose ? partnerMessage.trim() || null : null }, selectedItemIds, propose)
       if (saved.notification_warning) alert(saved.notification_warning)
       setName('')
       setOccasion('')
       setNotes('')
       setPlannedFor('')
       setPartnerMessage('')
+      setPropose(false)
       setEditingId(null)
       setSelectedItemIds([])
       setShowForm(false)
@@ -156,8 +158,9 @@ export default function OutfitsPage() {
                 <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder="Название образа" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#65786d]" />
                 <input value={occasion} onChange={(e) => setOccasion(e.target.value)} maxLength={100} placeholder="Куда пойдёте?" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#65786d]" />
                 <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} placeholder="Записка к образу" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#65786d]" />
-                {!editingId && role === 'owner' && <label className="block text-xs font-medium text-[#686258]">Дата для календаря<input type="date" min={moscowDate()} value={plannedFor} onChange={(event) => setPlannedFor(event.target.value)} className="mt-1 block w-full min-w-0 rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /></label>}
-                {role === 'partner' && <><input value={authorName} onChange={(e) => setAuthorName(e.target.value)} required maxLength={60} placeholder="Твоё имя" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /><input value={partnerMessage} onChange={(e) => setPartnerMessage(e.target.value)} maxLength={300} placeholder="Короткое сообщение" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /></>}
+                {!editingId && <label className="block text-xs font-medium text-[#686258]">Дата для календаря<input type="date" min={moscowDate()} value={plannedFor} onChange={(event) => setPlannedFor(event.target.value)} className="mt-1 block w-full min-w-0 rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /></label>}
+                {role === 'partner' && !editingId && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={propose} onChange={(event) => setPropose(event.target.checked)} />Предложить ей этот образ</label>}
+                {role === 'partner' && !editingId && propose && <><input value={authorName} onChange={(e) => setAuthorName(e.target.value)} required maxLength={60} placeholder="Твоё имя" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /><input value={partnerMessage} onChange={(e) => setPartnerMessage(e.target.value)} maxLength={300} placeholder="Короткое сообщение" className="w-full rounded-xl border border-[#ddd7cc] bg-white px-3 py-2.5 text-sm" /></>}
                 <p className="text-xs text-[#6f6a61]">Выбрано: {selectedItems.length}</p>
               </div>
             </div>
@@ -178,7 +181,7 @@ export default function OutfitsPage() {
             </div>
 
             {!editingId && <button type="submit" disabled={saving || selectedItemIds.length < 2} className="mt-5 w-full rounded-xl bg-[#26372f] px-4 py-3.5 font-semibold text-white disabled:opacity-35">
-              {saving ? 'Сохраняем…' : selectedItemIds.length < 2 ? 'Выберите минимум 2 вещи' : editingId ? 'Сохранить изменения' : 'Сохранить образ'}
+              {saving ? 'Сохраняем…' : selectedItemIds.length < 2 ? 'Выберите минимум 2 вещи' : editingId ? 'Сохранить изменения' : propose ? 'Предложить образ' : 'Сохранить образ'}
             </button>}
           </form>
         )}
@@ -194,17 +197,17 @@ export default function OutfitsPage() {
                   <div className="min-w-0">
                     <div className="min-w-0"><h2 className="truncate font-semibold">{outfit.name}</h2><p className="mt-1 truncate text-xs text-[#6f6a61]">{outfit.suggested_by === 'partner' ? '💌 Предложение от любимого' : outfit.occasion || `${outfit.items.length} вещи`}</p></div>
                     <div className="mt-3 flex justify-end gap-3">
-                      {role === 'owner' && <button onClick={() => startEdit(outfit)} className="text-[#52635a]" aria-label="Изменить образ"><PencilSimple size={20} /></button>}
-                      {role === 'owner' && <button onClick={() => handleFavorite(outfit)} className="text-[#6f1820]" aria-label={outfit.is_favorite ? 'Убрать из избранного' : 'Добавить в избранное'}><Heart size={20} weight={outfit.is_favorite ? 'fill' : 'regular'} aria-hidden /></button>}
-                      {role === 'owner' && <button onClick={() => handleDelete(outfit.id)} className="text-[#6f1820]" aria-label="Удалить образ"><X size={20} aria-hidden /></button>}
+                      <button onClick={() => startEdit(outfit)} className="text-[#52635a]" aria-label="Изменить образ"><PencilSimple size={20} /></button>
+                      <button onClick={() => handleFavorite(outfit)} className="text-[#6f1820]" aria-label={outfit.is_favorite ? 'Убрать из избранного' : 'Добавить в избранное'}><Heart size={20} weight={outfit.is_favorite ? 'fill' : 'regular'} aria-hidden /></button>
+                      <button onClick={() => handleDelete(outfit.id)} className="text-[#6f1820]" aria-label="Удалить образ"><X size={20} aria-hidden /></button>
                     </div>
                   </div>
                   {outfit.notes && <p className="mt-3 line-clamp-2 text-xs leading-5 text-[#6f6a61]">{outfit.notes}</p>}
                   {outfit.suggested_by === 'partner' && <div className="mt-3 rounded-xl bg-[#f3ede4] p-3 text-xs"><p className="font-semibold">От {outfit.suggested_by_name || 'любимого'}</p>{outfit.partner_message && <p className="mt-1 text-[#6f6a61]">{outfit.partner_message}</p>}{role === 'owner' && outfit.proposal_status === 'pending' ? <div className="mt-3 flex flex-col gap-1 sm:grid sm:grid-cols-3"><button onClick={() => handleProposal(outfit, 'accepted')} className="rounded-lg bg-white px-2 py-2">Нравится</button><button onClick={() => handleProposal(outfit, 'will_wear')} className="rounded-lg bg-[var(--color-ai)] px-2 py-2 text-white">Надену</button><button onClick={() => handleProposal(outfit, 'declined')} className="rounded-lg bg-white px-2 py-2">Не сейчас</button></div> : <p className="mt-2 font-medium">{outfit.owner_reaction || (outfit.proposal_status === 'pending' ? 'Ждёт ответа' : '')}</p>}</div>}
-                  {role === 'owner' && <label className="mt-3 block text-[10px] font-semibold uppercase tracking-wide text-[#6f6a61]">
+                  <label className="mt-3 block text-[10px] font-semibold uppercase tracking-wide text-[#6f6a61]">
                     Запланировать
                     <input type="date" min={moscowDate()} value={outfit.planned_for || ''} onChange={(event) => handlePlan(outfit, event.target.value)} className="mt-1 block w-full min-w-0 rounded-lg border border-[#ddd7cc] bg-white px-2 py-2 text-xs font-normal normal-case tracking-normal" />
-                  </label>}
+                  </label>
                 </div>
               </article>
             ))}

@@ -8,6 +8,7 @@ import { telegramDeliveryChat } from '@/lib/telegram-delivery'
 import { outfitsUrl } from '@/lib/bot-messages'
 
 const OutfitInput = z.object({
+  propose: z.boolean().optional(),
   outfit: z.object({
     name: z.string().trim().min(1).max(100),
     occasion: z.string().trim().max(100).nullable(),
@@ -48,13 +49,16 @@ export async function POST(request: NextRequest) {
 
   const admin = getSupabaseAdmin()
   const suggested_by = userId === allowedTelegramUserIds()[0] ? 'owner' : 'partner'
-  const proposal_status = suggested_by === 'partner' ? 'pending' : 'saved'
+  if (parsed.data.propose && suggested_by !== 'partner') {
+    return NextResponse.json({ error: 'Предложение можно отправить с аккаунта создателя' }, { status: 403 })
+  }
+  const proposal_status = parsed.data.propose ? 'pending' : 'saved'
   const { data: selectedItems, error: itemsError } = await admin.from('items').select('*').in('id', parsed.data.itemIds)
   if (itemsError) return NextResponse.json({ error: itemsError.message }, { status: 500 })
   if (selectedItems?.length !== parsed.data.itemIds.length || selectedItems.some((item) => item.availability && item.availability !== 'available')) {
     return NextResponse.json({ error: 'В образе есть недоступная или удалённая вещь' }, { status: 400 })
   }
-  const { data: outfit, error } = await admin.from('outfits').insert({ ...parsed.data.outfit, suggested_by, proposal_status }).select().single()
+  const { data: outfit, error } = await admin.from('outfits').insert({ ...parsed.data.outfit, suggested_by: proposal_status === 'pending' ? suggested_by : 'owner', proposal_status }).select().single()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   const links = parsed.data.itemIds.map((item_id) => ({ outfit_id: outfit.id, item_id }))
@@ -65,7 +69,7 @@ export async function POST(request: NextRequest) {
   }
 
   let notification_warning: string | undefined
-  if (suggested_by === 'partner' && process.env.TELEGRAM_BOT_TOKEN) {
+  if (proposal_status === 'pending' && process.env.TELEGRAM_BOT_TOKEN) {
     try {
       const chatId = await telegramDeliveryChat()
       if (!chatId) return NextResponse.json({ ...outfit, items: await signItemPhotos(selectedItems || []), notification_warning: 'Образ сохранён. Уведомления появятся после запуска бота.' }, { status: 201 })

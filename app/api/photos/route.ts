@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { hasOwnerSession } from '@/lib/telegram-auth'
+import { hasValidSession } from '@/lib/telegram-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { looksLikeSupportedImage } from '@/lib/image-file'
 import sharp from 'sharp'
@@ -13,7 +13,7 @@ const extensions: Record<string, string> = {
 }
 
 export async function POST(request: NextRequest) {
-  if (!await hasOwnerSession()) return NextResponse.json({ error: 'Добавлять фотографии может только владелица' }, { status: 403 })
+  if (!await hasValidSession()) return NextResponse.json({ error: 'Доступ запрещён' }, { status: 403 })
 
   const formData = await request.formData()
   const file = formData.get('photo')

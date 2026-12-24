@@ -62,11 +62,11 @@ export function getOutfits() {
   return api<OutfitWithItems[]>('/api/outfits')
 }
 
-export function createOutfit(outfit: Omit<Outfit, 'id' | 'created_at'>, itemIds: string[]) {
+export function createOutfit(outfit: Omit<Outfit, 'id' | 'created_at'>, itemIds: string[], propose = false) {
   return api<OutfitWithItems>('/api/outfits', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ outfit, itemIds }),
+    body: JSON.stringify({ outfit, itemIds, propose }),
   })
 }
 

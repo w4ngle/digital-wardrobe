@@ -2,7 +2,6 @@
 
 import { ReactNode, useEffect, useState } from 'react'
 import Script from 'next/script'
-import { usePathname, useRouter } from 'next/navigation'
 
 declare global {
   type TelegramLocation = {
@@ -36,10 +35,6 @@ declare global {
 
 export default function TelegramApp({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<'loading' | 'authorized' | 'denied'>('loading')
-  const [role, setRole] = useState<'owner' | 'partner' | null>(null)
-  const pathname = usePathname()
-  const router = useRouter()
-
   const authenticate = async (initData: string) => {
     try {
       const response = await fetch('/api/auth/telegram', {
@@ -47,8 +42,6 @@ export default function TelegramApp({ children }: { children: ReactNode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ initData }),
       })
-      const session = response.ok ? await response.json() as { role?: 'owner' | 'partner' } : null
-      if (session?.role) setRole(session.role)
       setStatus((current) => response.ok ? 'authorized' : current === 'authorized' ? current : 'denied')
     } catch {
       setStatus((current) => current === 'authorized' ? current : 'denied')
@@ -68,17 +61,11 @@ export default function TelegramApp({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     fetch('/api/auth/telegram')
-      .then(async (response) => {
-        const session = response.ok ? await response.json() as { role?: 'owner' | 'partner' } : null
-        if (session?.role) setRole((current) => current ?? session.role ?? null)
+      .then((response) => {
         setStatus((current) => current === 'authorized' ? current : response.ok ? 'authorized' : 'denied')
       })
       .catch(() => setStatus((current) => current === 'authorized' ? current : 'denied'))
   }, [])
-
-  useEffect(() => {
-    if (role === 'partner' && ['/', '/today', '/packing'].includes(pathname)) router.replace('/outfits')
-  }, [pathname, role, router])
 
   return (
     <>
