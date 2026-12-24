@@ -1,11 +1,14 @@
+import { telegramDeliveryChat } from '@/lib/telegram-delivery'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { isCronRequest } from '@/lib/cron-auth'
 
 export async function GET(request: Request) {
   if (!isCronRequest(request)) return new Response('Unauthorized', { status: 401 })
   const token = process.env.TELEGRAM_BOT_TOKEN
-  const chatId = process.env.TELEGRAM_ALLOWED_USER_ID
-  if (!token || !chatId) return new Response('Telegram is not configured', { status: 500 })
+  if (!token) return new Response('Telegram is not configured', { status: 500 })
+  const chatId = await telegramDeliveryChat().catch(() => undefined)
+  if (chatId === undefined) return new Response('Unable to verify Telegram onboarding', { status: 503 })
+  if (!chatId) return Response.json({ ok: true, skipped: 'owner has not started the bot' })
 
   const month = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit' })
   const start = new Date(`${month}-01T00:00:00+03:00`)

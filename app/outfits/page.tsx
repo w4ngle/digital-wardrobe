@@ -53,7 +53,7 @@ export default function OutfitsPage() {
   }, [])
 
   const selectedItems = allItems.filter((item) => selectedItemIds.includes(item.id))
-  const visibleOutfits = outfits.filter((outfit) => outfit.rating !== -1)
+  const visibleOutfits = outfits.filter((outfit) => outfit.rating == null || outfit.rating >= 3)
   const selectableItems = allItems.filter((item) => {
     if (item.availability && item.availability !== 'available') return false
     if (itemCategory && item.category !== itemCategory) return false

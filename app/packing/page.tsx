@@ -1,5 +1,7 @@
 'use client'
 
+import { moscowDate } from '@/lib/date'
+
 import { useEffect, useState } from 'react'
 import { createTrip, deleteTrip, getItems, getTrips, updateTrip } from '@/lib/api'
 import { Item, Trip } from '@/lib/supabase'
@@ -146,7 +148,8 @@ export default function PackingPage() {
     add(eveningOutfits.flatMap((outfit) => outfit.items))
     if (beach) add(buildPackingList(items, { occasion: 'Пляж / бассейн', weather: tripWeather, style: 'Пляжный' }, 2))
     if (training) add(buildPackingList(items, { occasion: 'Тренировка', weather: tripWeather, style: 'Спортивный' }, Math.min(days, 5)))
-    const available = items.filter((item) => !item.availability || item.availability === 'available')
+    const today = moscowDate()
+    const available = items.filter((item) => (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < today))
     const addCategory = (category: string, count: number, predicate: (item: Item) => boolean = () => true) => add(available.filter((item) => item.category === category && predicate(item)).slice(0, count))
     addCategory('Верх', Math.max(2, Math.ceil(days / (laundry ? 3 : 2))), (item) => item.layer_role !== 'Второй слой')
     addCategory('Низ', Math.max(2, Math.ceil(days / 3)))
@@ -169,7 +172,8 @@ export default function PackingPage() {
   async function saveTrip() {
     setSaving(true)
     try {
-      const payload = { details: { mode, tripType, city, cityLatitude: selectedCity?.latitude, cityLongitude: selectedCity?.longitude, cityCountry: selectedCity?.country, startDate, endDate, days, weather, rain, style, evenings, beach, training, laundry, baggage, outfitItemIds: packingOutfits.map((outfit) => outfit.items.map((item) => item.id)) }, packed_item_ids: packing.map((item) => item.id), checklist: checklistEntries.map((label) => ({ label: label.trim(), checked: checkedExtras.includes(label) })).filter((entry) => entry.label) }
+      const previousDetails = trips.find((trip) => trip.id === currentTripId)?.details
+      const payload = { details: { ...previousDetails, checkedItemIds: packedIds.filter((id) => packing.some((item) => item.id === id)), mode, tripType, city, cityLatitude: selectedCity?.latitude, cityLongitude: selectedCity?.longitude, cityCountry: selectedCity?.country, startDate, endDate, days, weather, rain, style, evenings, beach, training, laundry, baggage, outfitItemIds: packingOutfits.map((outfit) => outfit.items.map((item) => item.id)) }, packed_item_ids: packing.map((item) => item.id), checklist: checklistEntries.map((label) => ({ label: label.trim(), checked: checkedExtras.includes(label) })).filter((entry) => entry.label) }
       const trip = currentTripId ? await updateTrip(currentTripId, payload) : await createTrip({ name: city || tripType, ...payload })
       setTrips((current) => currentTripId ? current.map((saved) => saved.id === trip.id ? trip : saved) : [trip, ...current])
       resetTripForm()
@@ -180,7 +184,7 @@ export default function PackingPage() {
     const details = trip.details
     const savedCity = String(details.city || trip.name)
     setTripType(String(details.tripType || 'Поездка')); setCity(savedCity); setCityOptions([]); setSelectedCity(details.cityLatitude && details.cityLongitude ? { id: 0, name: savedCity, country: String(details.cityCountry || ''), latitude: Number(details.cityLatitude), longitude: Number(details.cityLongitude) } : null); setStartDate(String(details.startDate || '')); setEndDate(String(details.endDate || '')); setDays(Number(details.days || 3)); setWeather((details.weather || 'Прохладно') as Weather); setRain(Boolean(details.rain)); setStyle(String(details.style || 'Повседневный')); setEvenings(Number(details.evenings || 0)); setBeach(Boolean(details.beach)); setTraining(Boolean(details.training)); setLaundry(Boolean(details.laundry)); setBaggage(String(details.baggage || 'Чемодан'))
-    setMode(details.mode === 'manual' ? 'manual' : 'auto'); setPacking(items.filter((item) => trip.packed_item_ids.includes(item.id))); setChecklistEntries(trip.checklist.map((entry) => entry.label)); setCheckedExtras(trip.checklist.filter((entry) => entry.checked).map((entry) => entry.label)); setPackedIds([])
+    setMode(details.mode === 'manual' ? 'manual' : 'auto'); setPacking(items.filter((item) => trip.packed_item_ids.includes(item.id))); setChecklistEntries(trip.checklist.map((entry) => entry.label)); setCheckedExtras(trip.checklist.filter((entry) => entry.checked).map((entry) => entry.label)); setPackedIds(Array.isArray(details.checkedItemIds) ? details.checkedItemIds.filter((id): id is string => typeof id === 'string' && trip.packed_item_ids.includes(id)) : [])
     const outfitIds = Array.isArray(details.outfitItemIds) ? details.outfitItemIds as string[][] : []
     setPackingOutfits(outfitIds.map((ids) => ({ items: ids.map((id) => items.find((item) => item.id === id)).filter((item): item is Item => Boolean(item)), reason: '', score: 0 })).filter((outfit) => outfit.items.length))
     setCurrentTripId(trip.id); setReviewing(false); setUsedIds(Array.isArray(details.usedItemIds) ? details.usedItemIds as string[] : [])

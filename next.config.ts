@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  outputFileTracingIncludes: {
+    '/api/telegram/outfit-card/*': ['./public/demo-items/*.webp'],
+  },
 };
 
 export default nextConfig;

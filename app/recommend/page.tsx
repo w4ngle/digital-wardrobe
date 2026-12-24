@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createOutfit, getItems, getOutfits, updateItem } from '@/lib/api'
 import { Item, OutfitWithItems } from '@/lib/supabase'
-import { OCCASIONS, OCCASION_DESCRIPTIONS, WEATHER, WEATHER_DESCRIPTIONS, Occasion, OutfitRecommendation, Weather, recommendOutfits, replaceOutfitItem, learnFeatureWeights, explicitOutfitScore } from '@/lib/recommendations'
+import { OCCASIONS, OCCASION_DESCRIPTIONS, WEATHER, WEATHER_DESCRIPTIONS, Occasion, OutfitRecommendation, Weather, recommendOutfits, replaceOutfitItem, learnFeatureWeights, explicitOutfitScore, isCompleteOutfit } from '@/lib/recommendations'
 import FastImage from '@/components/FastImage'
 import { STYLES } from '@/lib/taxonomy'
 import { ArrowsClockwise, Lock, LockOpen } from '@phosphor-icons/react'
@@ -35,7 +35,7 @@ export default function RecommendPage() {
   const [saveDate, setSaveDate] = useState('')
   const [savingIndex, setSavingIndex] = useState<number | null>(null)
   const [locked, setLocked] = useState<Record<number, string[]>>({})
-  const [rated, setRated] = useState<Record<number, -1 | 1>>({})
+  const [rated, setRated] = useState<Record<number, 1 | 2 | 3 | 4 | 5>>({})
   const [ratingPending, setRatingPending] = useState<number | null>(null)
   const ratingInFlight = useRef(new Set<number>())
   const generationCount = useRef(0)
@@ -50,19 +50,19 @@ export default function RecommendPage() {
   useEffect(() => {
     Promise.all([getItems(), getOutfits()]).then(([loadedItems, loadedOutfits]) => {
       setItems(loadedItems)
-      setRatedOutfits(loadedOutfits.filter((outfit) => outfit.rating))
+      setRatedOutfits(loadedOutfits.filter((outfit) => outfit.rating != null).slice(0, 5))
       const params = new URLSearchParams(window.location.search)
       if (WEATHER.includes(params.get('weather') as Weather)) setWeather(params.get('weather') as Weather)
     }).catch(() => alert('Не удалось загрузить гардероб')).finally(() => setLoading(false))
   }, [])
 
   const preferences = ratedOutfits.reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights: Record<string, number> }>((learned, outfit) => {
-    if (outfit.rating === 1) {
+    if (outfit.rating != null && outfit.rating >= 4) {
       const score = explicitOutfitScore(outfit.feedback_reasons || [])
       const bonus = score === null ? 2 : Math.max(0, score - 3)
       outfit.items.forEach((item) => { learned.itemScores[item.id] = (learned.itemScores[item.id] || 0) + bonus })
     }
-    if (outfit.rating === -1) learned.rejectedCombos.push(outfit.items.map((item) => item.id))
+    if (outfit.rating != null && outfit.rating <= 2) learned.rejectedCombos.push(outfit.items.map((item) => item.id))
     if (outfit.rating) learned.featureWeights = learnFeatureWeights(learned.featureWeights, outfit.rating, outfit.feedback_reasons || [])
     return learned
   }, { itemScores: {}, rejectedCombos: [], featureWeights: {} })
@@ -99,9 +99,13 @@ export default function RecommendPage() {
     setSaved((current) => current === index ? null : current)
     setResults((current) => current.map((result, resultIndex) => {
       if (resultIndex !== index) return result
-      return result.items.reduce((next, item) => locked[index]?.includes(item.id)
-        ? next
-        : replaceOutfitItem(items, next, item.id, { occasion, weather, style, requiredItemId: requiredItemId || undefined, rediscover }, preferences), result)
+      const request = { occasion, weather, style, requiredItemId: requiredItemId || undefined, rediscover }
+      const lockedIds = new Set(locked[index] || [])
+      const alternatives = recommendOutfits(items, request, 24, preferences)
+        .filter((candidate) => isCompleteOutfit(candidate.items))
+        .filter((candidate) => [...lockedIds].every((id) => candidate.items.some((item) => item.id === id)))
+        .filter((candidate) => candidate.items.map((item) => item.id).sort().join(':') !== result.items.map((item) => item.id).sort().join(':'))
+      return alternatives[0] || result
     }))
   }
 
@@ -120,14 +124,29 @@ export default function RecommendPage() {
     } catch { alert('Не удалось отложить вещь') }
   }
 
-  async function handleRate(result: OutfitRecommendation, index: number, rating: -1 | 1, feedbackReasons?: string[]) {
+  async function handleRate(result: OutfitRecommendation, index: number, rating: 1 | 2 | 3 | 4 | 5, feedbackReasons?: string[]) {
     if (ratingInFlight.current.has(index) || rated[index]) return false
     ratingInFlight.current.add(index)
     setRatingPending(index)
     try {
-      const outfit = await createOutfit({ name: `${occasion} · ${style}`, occasion, notes: result.reason, rating, feedback_reasons: feedbackReasons || [] }, result.items.map((item) => item.id))
+      const key = result.items.map((item) => item.id).sort().join(':')
+      const existing = ratedOutfits.find((candidate) => candidate.items.map((item) => item.id).sort().join(':') === key)
+      let outfit: OutfitWithItems
+      if (existing) {
+        const response = await fetch(`/api/outfits/${existing.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rating, feedback_reasons: feedbackReasons || [] }),
+        })
+        if (!response.ok) throw new Error('Rating was not saved')
+        outfit = { ...existing, ...await response.json(), items: existing.items }
+      } else {
+        outfit = await createOutfit({ name: `${occasion} · ${style}`, occasion, notes: result.reason, rating, feedback_reasons: feedbackReasons || [] }, result.items.map((item) => item.id))
+      }
       setRated((current) => ({ ...current, [index]: rating }))
-      setRatedOutfits((current) => [...current, outfit])
+      setRatedOutfits((current) => current.some((candidate) => candidate.id === outfit.id)
+        ? current.map((candidate) => candidate.id === outfit.id ? outfit : candidate)
+        : [outfit, ...current].slice(0, 5))
       setDislikeIndex(null)
       setDislikeReasons([])
       setDislikeScore(null)
@@ -149,7 +168,7 @@ export default function RecommendPage() {
       setDislikeReasons([])
       return
     }
-    if (await handleRate(result, index, 1, [`Оценка: ${score}`])) {
+    if (await handleRate(result, index, score as 1 | 2 | 3 | 4 | 5, [`Оценка: ${score}`])) {
       setScored((current) => ({ ...current, [index]: score }))
       setScoreSaved((current) => ({ ...current, [index]: true }))
     }
@@ -157,7 +176,7 @@ export default function RecommendPage() {
 
   async function submitLowScore(result: OutfitRecommendation, index: number) {
     if (!dislikeScore) return
-    if (await handleRate(result, index, -1, [`Оценка: ${dislikeScore}`, ...dislikeReasons])) {
+    if (await handleRate(result, index, dislikeScore as 1 | 2, [`Оценка: ${dislikeScore}`, ...dislikeReasons])) {
       setScored((current) => ({ ...current, [index]: dislikeScore }))
       setScoreSaved((current) => ({ ...current, [index]: true }))
     }

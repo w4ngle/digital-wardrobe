@@ -1,7 +1,8 @@
 import { botReply, helpMessage, todayUrl, welcomeMessage } from '@/lib/bot-messages'
 import { allowedTelegramUserIds } from '@/lib/telegram-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
-import { OutfitRequest, recommendOutfits, learnFeatureWeights, explicitOutfitScore } from '@/lib/recommendations'
+import { OutfitRequest, dailyOutfitCandidates, learnFeatureWeights, explicitOutfitScore } from '@/lib/recommendations'
+import { uniqueDemoItems } from '@/lib/demo-items'
 import { Item } from '@/lib/supabase'
 import { outfitWidgetState, parseOutfitWidgetAction } from '@/lib/telegram-widget'
 import { appUrl, morningOutfitMessage, recommendUrl } from '@/lib/bot-messages'
@@ -91,7 +92,7 @@ async function handleOutfitAction(token: string, actionData: string, context: {
       notice = claimError ? 'Не удалось сохранить. Попробуйте ещё раз.' : 'Оценка уже сохранена'
     } else {
     const { data: outfit, error: outfitError } = await admin.from('outfits').insert({
-      name: 'Не моё · утренний образ', occasion: 'На каждый день', notes: 'Оценка из Telegram', rating: -1,
+      name: 'Утренний образ', occasion: 'На каждый день', notes: 'Оценка из Telegram', rating: 1,
     }).select('id').single()
     const { error: linksError } = outfit
       ? await admin.from('outfit_items').insert(items.map((item) => ({ outfit_id: outfit.id, item_id: item.id })))
@@ -109,21 +110,24 @@ async function handleOutfitAction(token: string, actionData: string, context: {
   } else if (parsed.action === 'next' && status === 'ready') {
     const [{ data: wardrobe }, { data: rated }] = await Promise.all([
       admin.from('items').select('*'),
-      admin.from('outfits').select('rating, feedback_reasons, outfit_items(item_id)').not('rating', 'is', null).order('created_at', { ascending: false }).limit(200),
+      admin.from('outfits').select('rating, feedback_reasons, outfit_items(item_id)').not('rating', 'is', null).order('created_at', { ascending: false }).limit(5),
     ])
     const preferences = (rated || []).reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights: Record<string, number> }>((value, outfit) => {
       const ids = outfit.outfit_items.map((link: { item_id: string }) => link.item_id)
-      if (outfit.rating === 1) {
+      if (outfit.rating >= 4) {
         const score = explicitOutfitScore(outfit.feedback_reasons || [])
         const bonus = score === null ? 2 : Math.max(0, score - 3)
         ids.forEach((id: string) => { value.itemScores[id] = (value.itemScores[id] || 0) + bonus })
       }
-      if (outfit.rating === -1) value.rejectedCombos.push(ids)
+      if (outfit.rating <= 2) value.rejectedCombos.push(ids)
       if (outfit.rating) value.featureWeights = learnFeatureWeights(value.featureWeights, outfit.rating, outfit.feedback_reasons || [])
       return value
     }, { itemScores: {}, rejectedCombos: [], featureWeights: {} })
     const currentKey = [...session.item_ids].sort().join(':')
-    const next = recommendOutfits((wardrobe || []) as Item[], session.request as OutfitRequest, 8, preferences)
+    const request = session.request as OutfitRequest & { apparentTemperature?: number | null }
+    const legacyTemperature = { 'Мороз': -5, 'Холодно': 3, 'Прохладно': 12, 'Тепло': 21, 'Жарко': 27 }
+    const temperature = request.apparentTemperature === undefined ? legacyTemperature[request.weather as keyof typeof legacyTemperature] ?? null : request.apparentTemperature
+    const next = dailyOutfitCandidates(uniqueDemoItems((wardrobe || []) as Item[]), temperature, request.rain, preferences)
       .find((candidate) => candidate.items.map((item) => item.id).sort().join(':') !== currentKey)
     if (next) {
       const { error: updateError } = await admin.from('telegram_widget_sessions').update({ item_ids: next.items.map((item) => item.id) }).eq('id', session.id)
@@ -206,15 +210,16 @@ export async function POST(request: Request) {
     return Response.json({ ok: true })
   }
   const message = update.message
-  if (!message || !message.from?.id || !allowedTelegramUserIds().includes(message.from.id)) return Response.json({ ok: true })
+  if (!message || !message.from?.id || message.chat.id !== message.from.id || !allowedTelegramUserIds().includes(message.from.id)) return Response.json({ ok: true })
 
   const isOwner = message.from.id === allowedTelegramUserIds()[0]
-  const isStart = message.text?.startsWith('/start') === true
+  const isStart = /^\/start(?:@\w+)?(?:\s|$)/.test(message.text || '')
   let reply = botReply(message.text)
   let shouldRememberWelcome = false
   if (isStart && isOwner) {
-    const { data: state } = await getSupabaseAdmin().from('telegram_user_state')
+    const { data: state, error } = await getSupabaseAdmin().from('telegram_user_state')
       .select('welcome_shown_at').eq('telegram_user_id', message.from.id).maybeSingle()
+    if (error) return new Response('Unable to verify Telegram onboarding', { status: 503 })
     reply = state?.welcome_shown_at ? helpMessage : welcomeMessage
     shouldRememberWelcome = !state?.welcome_shown_at
   } else if (isStart) reply = helpMessage
@@ -232,10 +237,11 @@ export async function POST(request: Request) {
   })
 
   if (response.ok && shouldRememberWelcome) {
-    await getSupabaseAdmin().from('telegram_user_state').upsert({
+    const { error } = await getSupabaseAdmin().from('telegram_user_state').upsert({
       telegram_user_id: message.from.id,
       welcome_shown_at: new Date().toISOString(),
     })
+    if (error) return new Response('Unable to save Telegram onboarding', { status: 503 })
   }
 
   return response.ok ? Response.json({ ok: true }) : new Response('Telegram API error', { status: 502 })

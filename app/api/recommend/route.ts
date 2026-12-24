@@ -12,6 +12,7 @@ import { OCCASIONS, recommendOutfits, WEATHER, explicitOutfitScore, learnFeature
 import { STYLES } from '@/lib/taxonomy'
 import { hasValidSession } from '@/lib/telegram-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
+import { uniqueDemoItems } from '@/lib/demo-items'
 import { signItemPhotos } from '@/lib/server-photos'
 
 const MAX_RETRIES = 2
@@ -39,20 +40,20 @@ export async function POST(req: NextRequest) {
     const admin = getSupabaseAdmin()
     const [{ data, error }, { data: rated }] = await Promise.all([
       admin.from('items').select('*').or('availability.is.null,availability.eq.available'),
-      admin.from('outfits').select('rating, feedback_reasons, outfit_items(item_id)').not('rating', 'is', null).order('created_at', { ascending: false }).limit(200),
+      admin.from('outfits').select('rating, feedback_reasons, outfit_items(item_id)').not('rating', 'is', null).order('created_at', { ascending: false }).limit(5),
     ])
     if (error) throw error
     const preferences = (rated || []).reduce<{ itemScores: Record<string, number>, rejectedCombos: string[][], featureWeights: Record<string, number> }>((value, saved) => {
       const ids = saved.outfit_items.map((link: { item_id: string }) => link.item_id)
-      if (saved.rating === 1) {
+      if (saved.rating >= 4) {
         const score = explicitOutfitScore(saved.feedback_reasons || [])
         ids.forEach((id: string) => { value.itemScores[id] = (value.itemScores[id] || 0) + (score === null ? 2 : Math.max(0, score - 3)) })
       }
-      if (saved.rating === -1) value.rejectedCombos.push(ids)
+      if (saved.rating <= 2) value.rejectedCombos.push(ids)
       if (saved.rating) value.featureWeights = learnFeatureWeights(value.featureWeights, saved.rating, saved.feedback_reasons || [])
       return value
     }, { itemScores: {}, rejectedCombos: [], featureWeights: {} })
-    const items = data || []
+    const items = uniqueDemoItems(data || [])
 
     if (items.length < 3) {
       return NextResponse.json(
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest) {
     const catalogText = formatCatalog(catalog)
 
     // Формируем промпт
-    let userPrompt = `КАТАЛОГ:\n${catalogText}\n\nЗАПРОС: ${query}\n\nПредпочитай вещи с положительной оценкой: ${Object.entries(preferences.itemScores).filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id]) => catalog.find((item) => item.id === id)?.number).filter(Boolean).join(', ') || 'пока нет данных'}. Отклонённые сочетания не повторяй.`
+    let userPrompt = `КАТАЛОГ:\n${catalogText}\n\nЗАПРОС: ${query}\n\nПредпочитай вещи с положительной оценкой: ${Object.entries(preferences.itemScores).filter(([, score]) => score > 0).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id]) => catalog.find((item) => item.id === id)?.number).filter((item) => item !== undefined).join(', ') || 'пока нет данных'}. Отклонённые сочетания не повторяй.`
     if (weather) {
       userPrompt += `\nПОГОДА: ${weather.tempC}°C${weather.rain ? ', дождь' : ''}`
     }
@@ -119,7 +120,7 @@ export async function POST(req: NextRequest) {
         // Успех! Преобразуем в Item[]
         const outfitItems = selectedItems.map((catItem) =>
           items.find((item) => item.id === catItem.id)
-        ).filter(Boolean)
+        ).filter((item) => item !== undefined)
 
         return NextResponse.json({
           items: await signItemPhotos(outfitItems),

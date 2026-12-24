@@ -32,7 +32,6 @@ export default function TodayPage() {
   const [openedFavorite, setOpenedFavorite] = useState<{ type: 'item' | 'outfit', id: string } | null>(null)
   const [loading, setLoading] = useState(true)
   const [wearing, setWearing] = useState(false)
-  const [heroWorn, setHeroWorn] = useState<boolean | null>(null)
   const [notice, setNotice] = useState('')
 
   function openDetails(title: string, detailItems: Item[], favorite?: { type: 'item' | 'outfit', id: string }) {
@@ -70,8 +69,8 @@ export default function TodayPage() {
   }, [])
 
   const favoriteItems = items.filter((item) => item.is_favorite)
-  const usableOutfits = outfits.filter((outfit) => outfit.rating !== -1)
-  const favoriteOutfits = usableOutfits.filter((outfit) => outfit.is_favorite || outfit.rating === 1)
+  const usableOutfits = outfits.filter((outfit) => outfit.rating == null || outfit.rating >= 3)
+  const favoriteOutfits = usableOutfits.filter((outfit) => outfit.is_favorite || (outfit.rating || 0) >= 4)
   const today = moscowDate()
   const planned = usableOutfits.filter((outfit) => outfit.planned_for && outfit.planned_for >= today).sort((a, b) => a.planned_for!.localeCompare(b.planned_for!))
   const heroOutfit = useMemo(() => {
@@ -91,7 +90,7 @@ export default function TodayPage() {
   }, {}), [items])
   const favoritePair = useMemo(() => {
     const pairs = new Map<string, { items: Item[], count: number }>()
-    outfits.filter((outfit) => outfit.is_favorite || outfit.rating === 1).forEach((outfit) => {
+    outfits.filter((outfit) => outfit.is_favorite || (outfit.rating || 0) >= 4).forEach((outfit) => {
       for (let first = 0; first < outfit.items.length; first++) for (let second = first + 1; second < outfit.items.length; second++) {
         const pair = [outfit.items[first], outfit.items[second]].sort((a, b) => a.id.localeCompare(b.id))
         const key = pair.map((item) => item.id).join(':')
@@ -106,17 +105,16 @@ export default function TodayPage() {
     setWearing(true)
     try {
       const today = moscowDate()
-      const alreadyWorn = heroWorn ?? heroOutfit.items.every((item) => item.last_worn_at && moscowDate(item.last_worn_at) === today)
+      const alreadyWorn = heroOutfit.items.every((item) => item.last_worn_at && moscowDate(item.last_worn_at) === today)
       const worn = await setOutfitWorn(heroOutfit.items.map((item) => item.id), !alreadyWorn)
       const byId = new Map(worn.map((item) => [item.id, item]))
       setItems((current) => current.map((item) => byId.get(item.id) || item))
-      setHeroWorn(!alreadyWorn)
       setNotice(alreadyWorn ? `Отметка образа «${heroOutfit.name}» отменена` : `Образ «${heroOutfit.name}» отмечен на сегодня`)
       window.setTimeout(() => setNotice(''), 3000)
     } catch { alert('Не удалось отметить образ') } finally { setWearing(false) }
   }
 
-  const heroIsWorn = heroWorn ?? Boolean(heroOutfit?.items.length && heroOutfit.items.every((item) => item.last_worn_at && moscowDate(item.last_worn_at) === moscowDate()))
+  const heroIsWorn = Boolean(heroOutfit?.items.length && heroOutfit.items.every((item) => item.last_worn_at && moscowDate(item.last_worn_at) === moscowDate()))
 
   async function fetchWeather(latitude: number, longitude: number) {
     try {

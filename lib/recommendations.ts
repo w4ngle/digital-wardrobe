@@ -55,22 +55,22 @@ export type OutfitPreferences = Record<string, number> | {
   featureWeights?: Partial<FeatureWeights>
 }
 
+export type OutfitRating = 1 | 2 | 3 | 4 | 5
+
 export function explicitOutfitScore(reasons: string[] = []) {
   const value = reasons.find((reason) => /^Оценка: [1-5]$/.test(reason))
   return value ? Number(value.split(': ')[1]) : null
 }
 
-export function learnFeatureWeights(weights: Partial<FeatureWeights> = {}, rating: -1 | 1, reasons: string[] = []) {
+export function learnFeatureWeights(weights: Partial<FeatureWeights> = {}, rating: OutfitRating | -1, reasons: string[] = []) {
   const next = { ...weights }
-  const score = explicitOutfitScore(reasons)
-  if (rating === -1) {
+  if (rating === -1 || rating <= 2) {
     if (reasons.includes('Не по погоде')) next.weather = Math.min(3, (next.weather || 1.2) + 0.2)
     if (reasons.includes('Не по случаю')) next.formality = Math.min(3, (next.formality || 1.1) + 0.2)
     if (reasons.includes('Неудобно')) next.comfort = Math.min(3, (next.comfort || 0.8) + 0.2)
     if (reasons.includes('Не нравится сочетание')) next.color = Math.min(3, (next.color || 1) + 0.2)
   }
-  if (rating === 1 && reasons.length === 0) next.style = Math.min(3, (next.style || 1) + 0.05)
-  if (score !== null && score >= 4) next.style = Math.min(3, (next.style || 1) + 0.05)
+  if (rating >= 4) next.style = Math.min(3, (next.style || 1) + 0.1)
   return next
 }
 
@@ -142,8 +142,7 @@ function inferredWarmth(item: Item) {
 }
 
 function isBulkyTop(item: Item) {
-  const name = `${item.subcategory || ''} ${item.custom_name || ''} ${item.description || ''}`.toLowerCase()
-  return item.category === 'Верх' && (inferredWarmth(item) >= 3 || /свитер|худи|толстов|кофт|кардиган/.test(name))
+  return item.category === 'Верх' && inferredWarmth(item) >= 3
 }
 
 function inferredFormality(item: Item) {
@@ -155,19 +154,16 @@ function inferredFormality(item: Item) {
 
 function isNonBasicDress(item: Item) {
   if (item.category !== 'Платье') return false
-  const name = `${item.subcategory || ''} ${item.custom_name || ''} ${item.description || ''}`.toLowerCase()
   return item.style === 'Нарядный'
     || (item.formality || 0) >= 4
     || Boolean(item.pattern && item.pattern !== 'Однотонная')
-    || /вечерн|коктейльн|атлас|кружев|цветоч|принт|пайет|блёст/.test(name)
 }
 
 function isFrostReady(item: Item) {
-  const name = `${item.subcategory || ''} ${item.custom_name || ''} ${item.description || ''}`.toLowerCase()
   return item.ai_meta?.frost_suitable === true
-    || (item.category === 'Верхняя одежда' && (item.warmth || 0) >= 5 && /пуховик|зимн|парка/.test(name))
-    || (item.category === 'Обувь' && (item.warmth || 0) >= 5 && /сапог|ботинк|угг|дутик/.test(name))
-    || (item.category === 'Аксессуар' && /шарф|шапк|перчат|снуд/.test(name) && (item.warmth || 0) >= 4)
+    || (item.category === 'Верхняя одежда' && inferredWarmth(item) >= 5)
+    || (item.category === 'Обувь' && inferredWarmth(item) >= 5)
+    || (item.category === 'Аксессуар' && inferredWarmth(item) >= 4)
 }
 
 function itemScore(item: Item, request: OutfitRequest, preferences: OutfitPreferences = {}) {
@@ -192,6 +188,7 @@ function itemScore(item: Item, request: OutfitRequest, preferences: OutfitPrefer
 
 function buildReason(request: OutfitRequest, hasOuterwear: boolean) {
   const layer = hasOuterwear ? ' Добавлен верхний слой для комфорта.' : ''
+  if (request.occasion === 'Пляж / бассейн') return `${request.style} образ для повода «пляж / бассейн» и погоды «${request.weather.toLowerCase()}». Низ не добавлен: купальник уже является цельной базой, а обувь и аксессуары подобраны для пляжа.${layer}`
   return `${request.style} образ для повода «${request.occasion.toLowerCase()}» и погоды «${request.weather.toLowerCase()}». Цвета и уровень формальности сочетаются.${layer}`
 }
 
@@ -202,9 +199,9 @@ function itemOverlap(first: Item[], second: Item[]) {
 
 function weatherAdjustment(items: Item[], request: OutfitRequest) {
   if (request.weather === 'Жарко' || request.weather === 'Тепло') return 0
-  const hasSkirtOrDress = items.some((item) => item.category === 'Платье' || (item.category === 'Низ' && /юбк/.test(`${item.subcategory || ''} ${item.description || ''}`.toLowerCase())))
+  const hasSkirtOrDress = items.some((item) => item.category === 'Платье' || (item.category === 'Низ' && item.subcategory === 'Юбка'))
   if (!hasSkirtOrDress) return 0
-  const hasLegCoverage = items.some((item) => item.category === 'Обувь' && /сапог|ботинк/.test(`${item.subcategory || ''} ${item.description || ''}`.toLowerCase()))
+  const hasLegCoverage = items.some((item) => item.category === 'Обувь' && ['Сапоги', 'Ботинки'].includes(item.subcategory || ''))
   const hasOuterwear = items.some((item) => item.category === 'Верхняя одежда')
   return hasLegCoverage || hasOuterwear ? 0 : -2
 }
@@ -220,9 +217,13 @@ function itemIdentity(item: Item) {
 
 export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 3, preferences: OutfitPreferences = {}): OutfitRecommendation[] {
   const today = moscowDate()
-  const allowsSports = request.occasion === 'Тренировка' || request.occasion === 'Активный отдых'
   const everydayOccasion = ['На каждый день', 'Университет', 'Прогулка', 'Поездка'].includes(request.occasion)
-  const availableItems = items.filter((item) => (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < today) && (!everydayOccasion || !isNonBasicDress(item)) && (request.weather !== 'Мороз' || isFrostReady(item) || !['Верхняя одежда', 'Обувь', 'Аксессуар'].includes(item.category)) && (allowsSports || item.style !== 'Спортивный' || (request.occasion === 'Пляж / бассейн' && item.category === 'Купальник')))
+  const styleCompatible = (item: Item) => {
+    if (request.occasion === 'Пляж / бассейн' && item.category === 'Купальник') return true
+    if (request.style === 'Спортивный' && ['Тренировка', 'Активный отдых'].includes(request.occasion)) return item.style === 'Спортивный' || item.training_suitable === true || item.ai_meta?.training_suitable === true
+    return item.style !== 'Спортивный'
+  }
+  const availableItems = items.filter((item) => (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < today) && (!everydayOccasion || !isNonBasicDress(item)) && (request.weather !== 'Мороз' || isFrostReady(item) || !['Верхняя одежда', 'Обувь', 'Аксессуар'].includes(item.category)) && styleCompatible(item))
   const byCategory = (category: string) => {
     const ranked = availableItems
     .filter((item) => item.category === category)
@@ -369,7 +370,7 @@ export function recommendOutfits(items: Item[], request: OutfitRequest, limit = 
   return varied
 }
 
-export function recommendDailyOutfit(items: Item[], apparentTemperature: number | null, rain = false): OutfitRecommendation | null {
+export function dailyOutfitCandidates(items: Item[], apparentTemperature: number | null, rain = false, preferences: OutfitPreferences = {}) {
   const temperature = apparentTemperature ?? 12
   const weather: Weather = temperature >= 26 ? 'Жарко' : temperature >= 18 ? 'Тепло' : temperature < 0 ? 'Мороз' : temperature <= 5 ? 'Холодно' : 'Прохладно'
   const freezing = temperature <= 0
@@ -377,33 +378,33 @@ export function recommendDailyOutfit(items: Item[], apparentTemperature: number 
     if (['Домашняя одежда', 'Купальник', 'Комплект'].includes(item.category)) return false
     if (!['Повседневный', 'Деловой'].includes(item.style)) return false
     if (inferredFormality(item) > 3) return false
-    const name = `${item.subcategory || ''} ${item.custom_name || ''} ${item.description || ''}`.toLowerCase()
-    if (/вечерн|коктейльн|пижам|домашн|трениров|волейбол|купальник/.test(name)) return false
     if (!freezing) return true
     if (item.category === 'Платье') return false
-    if (item.category === 'Низ') return !/юбк|шорт/.test(name) && inferredWarmth(item) >= 3
-    if (item.category === 'Обувь') return inferredWarmth(item) >= 4 && /ботинк|сапог|угг|дутик/.test(name)
+    if (item.category === 'Низ') return !['Юбка', 'Шорты'].includes(item.subcategory || '') && inferredWarmth(item) >= 3
+    if (item.category === 'Обувь') return inferredWarmth(item) >= 4
     if (item.category === 'Верхняя одежда') return inferredWarmth(item) >= 4
-    if (item.category === 'Верх') return !/жилет|без рукавов|майка/.test(name) && inferredWarmth(item) >= (temperature <= -5 ? 4 : 3)
-    if (item.category === 'Аксессуар') return /шарф|шапк|перчат|снуд/.test(name)
+    if (item.category === 'Верх') return !['Жилет', 'Майка'].includes(item.subcategory || '') && inferredWarmth(item) >= (temperature <= -5 ? 4 : 3)
+    if (item.category === 'Аксессуар') return ['Шарф', 'Шапка', 'Перчатки', 'Снуд'].includes(item.subcategory || '')
     return true
   })
   const request: OutfitRequest = { occasion: 'На каждый день', weather, style: 'Повседневный', rain }
-  const originals = new Map(everyday.map((item) => [item.id, item]))
-  const dailyItems = everyday.map((item) => item.category === 'Верх' && item.layer_role === 'Второй слой' && isBulkyTop(item)
-    ? { ...item, layer_role: 'Самостоятельная вещь' }
-    : item)
-  const candidates = recommendOutfits(dailyItems, request, 12).filter(({ items: outfit }) => {
+  // A warm standalone knit can anchor an outfit under a coat. Open
+  // cardigans remain optional layers and cannot replace the base by themselves.
+  const candidates = everyday.map((item) => freezing && item.category === 'Верх'
+    && item.subcategory === 'Свитер' && item.layer_role === 'Второй слой'
+    ? { ...item, layer_role: 'Базовый слой' } : item)
+  return recommendOutfits(candidates, request, 12, preferences).filter(({ items: outfit }) => {
     const categories = new Set(outfit.map((item) => item.category))
     return categories.has('Обувь')
       && (categories.has('Платье') || (categories.has('Верх') && categories.has('Низ')))
       && (!freezing || categories.has('Верхняя одежда'))
   })
-  if (!candidates.length) return null
-  const best = candidates.slice(0, Math.min(3, candidates.length))
+}
+
+export function recommendDailyOutfit(items: Item[], apparentTemperature: number | null, rain = false): OutfitRecommendation | null {
+  const best = dailyOutfitCandidates(items, apparentTemperature, rain).slice(0, 3)
   const day = Number(moscowDate().slice(-2))
-  const chosen = best[day % best.length]
-  return { ...chosen, items: chosen.items.map((item) => originals.get(item.id) || item) }
+  return best[day % best.length] ?? null
 }
 
 function outfitKey(items: Item[]) {
@@ -446,6 +447,12 @@ export function replaceOutfitItem(items: Item[], result: OutfitRecommendation, i
     .filter((item) => item.category === current.category && !used.has(item.id) && (!item.availability || item.availability === 'available') && (!item.snoozed_until || item.snoozed_until < today) && (request.occasion !== 'Тренировка' || item.style === 'Спортивный' || item.training_suitable === true || item.ai_meta?.training_suitable === true))
     .sort((a, b) => itemScore(b, request, preferences) - itemScore(a, request, preferences))[0]
   return replacement ? { ...result, items: result.items.map((item) => item.id === itemId ? replacement : item) } : result
+}
+
+export function isCompleteOutfit(items: Item[]) {
+  const categories = new Set(items.map((item) => item.category))
+  const hasBase = categories.has('Платье') || categories.has('Комплект') || (categories.has('Верх') && categories.has('Низ'))
+  return hasBase && categories.has('Обувь')
 }
 
 export function buildPackingList(items: Item[], request: OutfitRequest, days: number) {

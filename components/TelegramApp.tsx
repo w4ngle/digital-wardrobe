@@ -41,14 +41,18 @@ export default function TelegramApp({ children }: { children: ReactNode }) {
   const router = useRouter()
 
   const authenticate = async (initData: string) => {
-    const response = await fetch('/api/auth/telegram', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData }),
-    })
-    const session = response.ok ? await response.json() as { role?: 'owner' | 'partner' } : null
-    setRole(session?.role || null)
-    setStatus(response.ok ? 'authorized' : 'denied')
+    try {
+      const response = await fetch('/api/auth/telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData }),
+      })
+      const session = response.ok ? await response.json() as { role?: 'owner' | 'partner' } : null
+      if (session?.role) setRole(session.role)
+      setStatus((current) => response.ok ? 'authorized' : current === 'authorized' ? current : 'denied')
+    } catch {
+      setStatus((current) => current === 'authorized' ? current : 'denied')
+    }
   }
 
   const initialize = () => {
@@ -66,10 +70,10 @@ export default function TelegramApp({ children }: { children: ReactNode }) {
     fetch('/api/auth/telegram')
       .then(async (response) => {
         const session = response.ok ? await response.json() as { role?: 'owner' | 'partner' } : null
-        setRole(session?.role || null)
+        if (session?.role) setRole((current) => current ?? session.role ?? null)
         setStatus((current) => current === 'authorized' ? current : response.ok ? 'authorized' : 'denied')
       })
-      .catch(() => setStatus('denied'))
+      .catch(() => setStatus((current) => current === 'authorized' ? current : 'denied'))
   }, [])
 
   useEffect(() => {
@@ -89,9 +93,9 @@ export default function TelegramApp({ children }: { children: ReactNode }) {
       {status === 'authorized' && children}
       {status === 'denied' && (
         <main className="flex min-h-screen items-center justify-center px-8 text-center">
-          <div>
+          <div className="w-full min-w-0 max-w-sm">
             <h1 className="text-2xl font-bold">Откройте приложение в Telegram</h1>
-            <p className="mt-3 text-muted">Доступ разрешён только владельцу гардероба через меню бота.</p>
+            <p className="mt-3 text-muted">Откройте @w4rdrobe_bot и нажмите «Открыть гардероб».</p>
           </div>
         </main>
       )}

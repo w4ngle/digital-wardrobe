@@ -6,9 +6,10 @@ import { z } from 'zod'
 const OutfitUpdate = z.object({
   is_favorite: z.boolean().optional(),
   planned_for: z.iso.date().nullable().optional(),
-  rating: z.union([z.literal(-1), z.literal(1)]).nullable().optional(),
+  rating: z.number().int().min(1).max(5).nullable().optional(),
   proposal_status: z.enum(['saved', 'pending', 'accepted', 'declined', 'will_wear']).optional(),
   owner_reaction: z.string().trim().max(200).nullable().optional(),
+  feedback_reasons: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
   name: z.string().trim().min(1).max(100).optional(),
   occasion: z.string().trim().max(100).nullable().optional(),
   notes: z.string().trim().max(500).nullable().optional(),
@@ -23,16 +24,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const { id } = await params
   const admin = getSupabaseAdmin()
   const { itemIds, ...updates } = parsed.data
+  if (itemIds) {
+    const { data: selectedItems, error: itemsError } = await admin.from('items').select('id, availability').in('id', itemIds)
+    if (itemsError) return NextResponse.json({ error: 'Не удалось проверить вещи образа' }, { status: 500 })
+    if (selectedItems?.length !== itemIds.length || selectedItems.some((item) => item.availability && item.availability !== 'available')) {
+      return NextResponse.json({ error: 'В образе есть недоступная или удалённая вещь' }, { status: 400 })
+    }
+  }
   const { data, error } = Object.keys(updates).length
     ? await admin.from('outfits').update(updates).eq('id', id).select().single()
     : await admin.from('outfits').select().eq('id', id).single()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   if (itemIds) {
-    const { data: selectedItems, error: itemsError } = await admin.from('items').select('id, availability').in('id', itemIds)
-    if (itemsError) return NextResponse.json({ error: itemsError.message }, { status: 500 })
-    if (selectedItems?.length !== itemIds.length || selectedItems.some((item) => item.availability && item.availability !== 'available')) {
-      return NextResponse.json({ error: 'В образе есть недоступная или удалённая вещь' }, { status: 400 })
-    }
     const { error: replaceError } = await admin.rpc('replace_outfit_items', { p_outfit_id: id, p_item_ids: itemIds })
     if (replaceError) return NextResponse.json({ error: replaceError.message }, { status: 500 })
   }

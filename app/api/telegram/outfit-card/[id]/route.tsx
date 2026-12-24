@@ -40,12 +40,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const admin = getSupabaseAdmin()
   const { data: session } = await admin.from('telegram_widget_sessions').select('item_ids').eq('id', id).single()
   if (!session) return new Response('Not found', { status: 404 })
-  const { data } = await admin.from('items').select('*').in('id', session.item_ids)
-  const signedItems = await signItemPhotos((data || []) as Item[])
+  const { data, error } = await admin.from('items').select('*').in('id', session.item_ids)
+  if (error || !data?.length) return new Response('Outfit unavailable', { status: 503 })
+  const byId = new Map((data as Item[]).map((item) => [item.id, item]))
+  const orderedItems = (session.item_ids as string[]).flatMap((itemId) => byId.get(itemId) ?? [])
+  const signedItems = await signItemPhotos(orderedItems)
   const items = await Promise.all(signedItems.map(async (item) => ({
     ...item,
     photo_url: await embeddedPhoto(item.photo_url, request.url),
   })))
+
+  if (!items.some((item) => item.photo_url)) return new Response('Outfit photos unavailable', { status: 503 })
 
   return new ImageResponse(
     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', padding: 54, background: '#f4efe5', color: '#193328', fontFamily: 'sans-serif' }}>

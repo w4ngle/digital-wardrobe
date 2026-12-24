@@ -43,7 +43,7 @@ export type Outfit = {
   render_url?: string | null
   is_favorite?: boolean
   planned_for?: string | null
-  rating?: -1 | 1 | null
+  rating?: 1 | 2 | 3 | 4 | 5 | null
   feedback_reasons?: string[] | null
   suggested_by?: 'owner' | 'partner' | null
   suggested_by_name?: string | null

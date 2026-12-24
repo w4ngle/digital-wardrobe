@@ -11,6 +11,11 @@ export function localDemoPhoto(item: Item) {
   return `/demo-items/${filename.replace(/\.png$/i, '.webp')}?source=${encodeURIComponent(path)}`
 }
 
+// Keep old rows for existing outfit and wear-history references.
+export function isCatalogItem(item: Item) {
+  return item.ai_meta?.archived_for_gift !== true
+}
+
 function normalizedName(item: Item) {
   return (item.custom_name || item.description || item.subcategory || item.category)
     .toLowerCase()
@@ -23,6 +28,7 @@ export function uniqueDemoItems(items: Item[]) {
   const photos = new Set<string>()
   const names = new Set<string>()
   return items.filter((item) => {
+    if (!isCatalogItem(item)) return false
     if (item.ai_meta?.demo !== true) return true
     const photo = item.photo_url?.split('?')[0] || ''
     const name = `${item.category}|${item.subcategory || ''}|${normalizedName(item)}`
